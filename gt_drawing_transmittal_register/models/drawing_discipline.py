@@ -20,7 +20,19 @@ class DrawingDiscipline(models.Model):
         defaults = self.default_get(['name', 'code'])
         return super().create([self._normalize(dict(defaults, **vals)) for vals in vals_list])
 
+    def _lock_drawing_ownership(self):
+        if not self:
+            return
+        self.check_access('read')
+        self.flush_recordset(['company_id'])
+        self.env.cr.execute('SELECT id FROM gt_drawing_discipline WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(self.ids)])
+        self.env.cr.execute('UPDATE gt_drawing_discipline SET id = id WHERE id IN %s', [tuple(self.ids)])
+        self.invalidate_recordset(['company_id'])
+
     def write(self, vals):
+        if 'company_id' in vals:
+            self.check_access('write')
+            self._lock_drawing_ownership()
         if 'company_id' in vals and any(r.company_id.id != vals['company_id'] for r in self):
             if self.env['gt.drawing.register'].sudo().with_context(active_test=False).search_count([('discipline_id', 'in', self.ids)], limit=1):
                 raise ValidationError('A referenced discipline cannot change company.')

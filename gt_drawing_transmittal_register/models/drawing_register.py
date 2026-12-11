@@ -73,6 +73,7 @@ class DrawingRegister(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        self.check_access('create')
         for vals in vals_list:
             if 'current_revision_id' in vals:
                 raise AccessError('Current revision is controlled by publication.')
@@ -80,10 +81,23 @@ class DrawingRegister(models.Model):
                 raise ValidationError('Drawing number is required.')
             if not vals.get('active', True) and not self.env.su and not self.env.user.has_group('gt_drawing_transmittal_register.group_drawing_manager'):
                 raise AccessError('Only Drawing Managers can create archived drawings.')
+        self._lock_ownership_relations(vals_list)
         records = super().create([dict(self._number_vals(v), current_revision_id=False, active=v.get('active', True)) for v in vals_list])
         for record in records:
             record._message_log(body='Drawing created.')
         return records
+
+    def _lock_ownership_relations(self, vals_list):
+        defaults = self.default_get(['project_id', 'discipline_id']) if not self else {}
+        project_ids = set(self.mapped('project_id').ids)
+        discipline_ids = set(self.mapped('discipline_id').ids)
+        for vals in vals_list:
+            project_ids.add(vals.get('project_id', defaults.get('project_id')))
+            discipline_ids.add(vals.get('discipline_id', defaults.get('discipline_id')))
+        projects = self.env['project.project'].browse(sorted(project_ids - {False, None}))
+        projects._check_drawing_access()
+        projects._lock_drawing_ownership()
+        self.env['gt.drawing.discipline'].browse(sorted(discipline_ids - {False, None}))._lock_drawing_ownership()
 
     def _lock(self):
         if not self:
@@ -101,6 +115,8 @@ class DrawingRegister(models.Model):
         if 'current_revision_id' in vals:
             raise AccessError('Current revision is controlled by publication.')
         self._lock()
+        if {'project_id', 'company_id', 'discipline_id'} & vals.keys():
+            self._lock_ownership_relations([vals])
         if {'project_id', 'company_id'} & vals.keys():
             for drawing in self:
                 if any(vals[k] != drawing[k].id for k in ('project_id', 'company_id') if k in vals):

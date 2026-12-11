@@ -6,6 +6,16 @@ from .common import DrawingCase
 
 @tagged('post_install', '-at_install')
 class TestDrawingRegister(DrawingCase):
+    def test_computed_project_company_cannot_drift_from_history(self):
+        revision = self.published()
+        plan = self.env['account.analytic.plan'].create({'name': 'Drawing ownership plan'})
+        account = self.env['account.analytic.account'].create({'name': 'Other company account',
+            'plan_id': plan.id, 'company_id': self.b.id})
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.p1.write({'account_id': account.id})
+            self.p1.flush_recordset(['company_id'])
+        self.assertEqual(self.p1.company_id, revision.company_id)
+
     def test_context_discipline_code_cannot_bypass_normalization(self):
         with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.env['gt.drawing.discipline'].with_context(default_code=' str ').create({
