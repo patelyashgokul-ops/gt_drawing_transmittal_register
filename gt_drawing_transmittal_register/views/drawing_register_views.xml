@@ -1,0 +1,26 @@
+<odoo>
+    <record id="view_drawing_list" model="ir.ui.view">
+        <field name="name">gt.drawing.register.list</field><field name="model">gt.drawing.register</field>
+        <field name="arch" type="xml"><list><field name="drawing_number"/><field name="name"/><field name="project_id"/><field name="discipline_id"/><field name="current_revision_id"/><field name="responsible_user_id"/><field name="revision_count"/><field name="company_id" groups="base.group_multi_company"/></list></field>
+    </record>
+    <record id="view_drawing_form" model="ir.ui.view">
+        <field name="name">gt.drawing.register.form</field><field name="model">gt.drawing.register</field>
+        <field name="arch" type="xml">
+            <form>
+                <header><button name="action_create_next_revision" string="Create Next Revision" type="object" class="oe_highlight" groups="gt_drawing_transmittal_register.group_document_controller" invisible="not active"/>
+                    <button name="action_archive" string="Archive" type="object" groups="gt_drawing_transmittal_register.group_drawing_manager" invisible="not active"/>
+                    <button name="action_unarchive" string="Unarchive" type="object" groups="gt_drawing_transmittal_register.group_drawing_manager" invisible="active"/></header>
+                <sheet>
+                    <div name="button_box" class="oe_button_box"><button name="action_open_revisions" type="object" class="oe_stat_button" icon="fa-files-o"><field name="revision_count" widget="statinfo" string="Revisions"/></button></div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <group><group><field name="drawing_number"/><field name="name"/><field name="company_id"/><field name="project_id"/><field name="discipline_id"/></group>
+                        <group><field name="drawing_type"/><field name="responsible_user_id"/><field name="client_reference"/><field name="current_revision_id"/><field name="active" invisible="1"/></group></group>
+                    <notebook><page string="Revisions"><field name="revision_ids" readonly="1"><list decoration-muted="state == 'superseded'" decoration-success="state == 'published'"><field name="revision_code"/><field name="revision_sequence"/><field name="revision_date"/><field name="state"/><field name="file_name"/></list></field></page>
+                        <page string="Notes"><field name="description"/><field name="notes"/></page></notebook>
+                </sheet><chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_drawing_search" model="ir.ui.view"><field name="name">gt.drawing.register.search</field><field name="model">gt.drawing.register</field><field name="arch" type="xml"><search><field name="drawing_number"/><field name="name"/><field name="project_id"/><field name="discipline_id"/><filter name="archived" string="Archived" domain="[('active', '=', False)]"/><filter name="project" string="Project" context="{'group_by': 'project_id'}"/><filter name="discipline" string="Discipline" context="{'group_by': 'discipline_id'}"/></search></field></record>
+    <record id="action_drawings" model="ir.actions.act_window"><field name="name">Drawings</field><field name="res_model">gt.drawing.register</field><field name="view_mode">list,form</field><field name="search_view_id" ref="view_drawing_search"/></record>
+</odoo>

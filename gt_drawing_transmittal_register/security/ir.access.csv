@@ -1,0 +1,13 @@
+id,name,model_id,group_id/id,operation,domain
+discipline_viewer,Disciplines read,gt.drawing.discipline,group_drawing_viewer,r,
+discipline_manager,Disciplines manage,gt.drawing.discipline,group_drawing_manager,crud,
+discipline_company,Disciplines company isolation,gt.drawing.discipline,,crud,"[('company_id', 'in', company_ids)]"
+drawing_viewer,Drawings read,gt.drawing.register,group_drawing_viewer,r,
+drawing_controller,Drawings create and edit,gt.drawing.register,group_document_controller,cru,
+drawing_manager,Drawings manage,gt.drawing.register,group_drawing_manager,crud,
+drawing_company,Drawings company isolation,gt.drawing.register,,crud,"[('company_id', 'in', company_ids)]"
+drawing_project,Drawings explicit and native project access,gt.drawing.register,,crud,"[('project_id', 'access', 'read'), '|', ('project_id.drawing_user_ids', 'in', [user.id]), ('project_id.user_id', '=', user.id)]"
+revision_viewer,Published and historical revision read,gt.drawing.revision,group_drawing_viewer,r,"[('state', 'in', ['published', 'superseded'])]"
+revision_controller,Revisions manage,gt.drawing.revision,group_document_controller,crud,
+revision_company,Revisions company isolation,gt.drawing.revision,,crud,"[('company_id', 'in', company_ids)]"
+revision_project,Revisions drawing access,gt.drawing.revision,,crud,"[('drawing_id', 'access', 'read')]"

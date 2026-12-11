@@ -1,0 +1,4 @@
+<odoo><record id="view_project_drawings" model="ir.ui.view"><field name="name">project.project.form.drawings</field><field name="model">project.project</field><field name="inherit_id" ref="project.edit_project"/><field name="arch" type="xml">
+    <xpath expr="//div[@name='button_box']" position="inside"><button name="action_open_drawings" type="object" class="oe_stat_button" icon="fa-files-o" groups="gt_drawing_transmittal_register.group_drawing_viewer"><field name="drawing_count" widget="statinfo" string="Drawings"/></button></xpath>
+    <xpath expr="//field[@name='user_id']" position="after"><field name="drawing_user_ids" widget="many2many_tags" groups="project.group_project_manager"/></xpath>
+</field></record></odoo>
