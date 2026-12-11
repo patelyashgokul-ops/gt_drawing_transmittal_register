@@ -7,6 +7,15 @@ from .drawing_revision import _FILE_CAPABILITY
 class IrAttachment(models.Model):
     _inherit = 'ir.attachment'
 
+    def _check_contents(self, values):
+        controlled = values.get('res_model') == 'gt.drawing.revision' or any(
+            a.res_model == 'gt.drawing.revision' for a in self.sudo())
+        if controlled:
+            # Core normally resizes large images. Drawing files must retain
+            # their exact original bytes and the checksum computed before storage.
+            return super(IrAttachment, self.with_context(image_no_postprocess=True))._check_contents(values)
+        return super()._check_contents(values)
+
     def _guard_drawing_file(self, vals=None):
         vals = vals or {}
         # Read identity only under sudo; never grant access to the linked file.

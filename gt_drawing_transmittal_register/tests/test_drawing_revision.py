@@ -229,3 +229,17 @@ class TestDrawingRevision(DrawingCase):
             self.assertTrue(logs)
             self.assertFalse(logs.mapped('attachment_ids'))
             self.assertFalse(logs.mapped('notification_ids'))
+
+    def test_image_storage_preserves_original_bytes(self):
+        import io
+        from PIL import Image
+        from odoo.tools.binary import BinaryBytes
+        stream = io.BytesIO()
+        Image.new('RGB', (2001, 2001), color='white').save(stream, format='PNG')
+        raw = stream.getvalue()
+        revision = self.revision(file_data=BinaryBytes(raw), file_name='large.png')
+        self.assertEqual(revision.file_data.content, raw)
+        revision.action_submit()
+        revision.with_user(self.manager).action_approve()
+        revision.with_user(self.manager).action_publish()
+        self.assertEqual(revision.file_data.content, raw)

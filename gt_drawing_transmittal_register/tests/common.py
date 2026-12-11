@@ -3,7 +3,24 @@ from odoo import Command
 from odoo.tests.common import TransactionCase
 
 
-PDF = base64.b64encode(b'%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n').decode()
+def valid_pdf():
+    """Deterministic one-page PDF with a real cross-reference table."""
+    objects = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+               b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents 4 0 R >>',
+               b'<< /Length 0 >>\nstream\n\nendstream']
+    data = b'%PDF-1.4\n'
+    offsets = []
+    for number, obj in enumerate(objects, 1):
+        offsets.append(len(data))
+        data += str(number).encode() + b' 0 obj\n' + obj + b'\nendobj\n'
+    startxref = len(data)
+    data += b'xref\n0 5\n0000000000 65535 f \n'
+    data += b''.join(('%010d 00000 n \n' % offset).encode() for offset in offsets)
+    data += b'trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n' + str(startxref).encode() + b'\n%%EOF\n'
+    return base64.b64encode(data).decode()
+
+
+PDF = valid_pdf()
 PREFIX = 'gt_drawing_transmittal_register.'
 
 

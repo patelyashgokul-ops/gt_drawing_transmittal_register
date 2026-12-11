@@ -84,8 +84,14 @@ class DrawingRegister(models.Model):
         return records
 
     def _lock(self):
+        if not self:
+            return
         self.flush_recordset()
         self.env.cr.execute('SELECT id FROM gt_drawing_register WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(self.ids)])
+        # Under REPEATABLE READ a lock alone does not refresh a waiting
+        # transaction's snapshot. Version the locked rows so a concurrent
+        # allocator retries its whole transaction instead of reusing an old MAX.
+        self.env.cr.execute('UPDATE gt_drawing_register SET id = id WHERE id IN %s', [tuple(self.ids)])
         self.invalidate_recordset()
 
     def write(self, vals):
