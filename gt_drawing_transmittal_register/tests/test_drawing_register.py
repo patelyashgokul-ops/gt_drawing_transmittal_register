@@ -44,7 +44,7 @@ class TestDrawingRegister(DrawingCase):
         with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.env['gt.drawing.discipline'].create({'name': 'Duplicate', 'code': ' str ', 'company_id': self.a.id})
         self.drawing()
-        with self.assertRaises(Exception), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.discipline.unlink()
         self.discipline.active = False
         self.assertFalse(self.discipline.active)
@@ -72,11 +72,17 @@ class TestDrawingRegister(DrawingCase):
     def test_archive_authorization(self):
         drawing = self.drawing()
         with self.assertRaises(AccessError), self.cr.savepoint():
+            self.drawing(drawing_number='ARCHIVED', active=False)
+        from_context = self.model_as('gt.drawing.register').with_context(default_active=False).create({
+            'drawing_number': 'CONTEXT', 'name': 'Context', 'project_id': self.p1.id, 'company_id': self.a.id})
+        self.assertTrue(from_context.active)
+        with self.assertRaises(AccessError), self.cr.savepoint():
             drawing.action_archive()
         drawing.with_user(self.manager).action_archive()
         self.assertFalse(drawing.active)
 
     def test_onchange_and_ui_contract(self):
+        from lxml import etree
         drawing = self.model_as('gt.drawing.register').new({'project_id': self.p1.id})
         drawing._onchange_project_id()
         self.assertEqual(drawing.company_id, self.a)
@@ -85,3 +91,21 @@ class TestDrawingRegister(DrawingCase):
                 for kind in ('list', 'form', 'search'):
                     result = self.model_as(model, user).get_view(view_type=kind)
                     self.assertIn('<' + kind, result['arch'])
+        for user in (self.viewer, self.controller, self.manager, self.pm):
+            model = self.model_as('gt.drawing.revision', user)
+            form = etree.fromstring(model.get_view(view_type='form')['arch'].encode())
+            for action in ('action_approve', 'action_reject', 'action_publish'):
+                self.assertEqual(bool(form.xpath("//button[@name='%s']" % action)), user == self.manager)
+            self.assertEqual(bool(form.xpath("//button[@name='action_submit']")), user in (self.controller, self.manager))
+            if user in (self.viewer, self.pm):
+                self.assertEqual(form.get('edit'), 'False')
+                self.assertEqual(form.get('create'), 'False')
+            binary = form.xpath("//field[@name='file_data']")[0]
+            self.assertEqual(binary.get('readonly'), "state != 'draft'")
+        fields = self.model_as('gt.drawing.register').fields_get()
+        for name in ('drawing_number', 'name', 'project_id', 'company_id'):
+            self.assertTrue(fields[name]['required'])
+        self.assertIn('company_id', fields['discipline_id']['domain'])
+        self.assertTrue(fields['current_revision_id']['readonly'])
+        for action, model in (('action_drawings', 'gt.drawing.register'), ('action_revisions', 'gt.drawing.revision'), ('action_disciplines', 'gt.drawing.discipline')):
+            self.assertEqual(self.env.ref('gt_drawing_transmittal_register.' + action).res_model, model)

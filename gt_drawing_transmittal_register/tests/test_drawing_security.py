@@ -60,7 +60,9 @@ class TestDrawingSecurity(DrawingCase):
         with self.assertRaises(AccessError), self.cr.savepoint():
             self.model_as('ir.attachment').create({'name': 'alternate.pdf', 'datas': PDF, 'res_model': revision._name,
                 'res_id': revision.id, 'res_field': 'file_data'})
-        unrelated = self.model_as('ir.attachment').create({'name': 'ordinary.txt', 'datas': PDF})
+        import base64
+        from odoo.tools.binary import BinaryBytes
+        unrelated = self.model_as('ir.attachment').create({'name': 'ordinary.txt', 'raw': BinaryBytes(base64.b64decode(PDF))})
         unrelated.write({'name': 'renamed.txt'})
         unrelated.unlink()
 
