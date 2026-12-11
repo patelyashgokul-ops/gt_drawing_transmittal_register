@@ -30,10 +30,12 @@ class ProjectProject(models.Model):
                     raise ValidationError('A project containing drawings cannot change company.')
         return super().write(vals)
 
+    @api.depends_context('uid', 'allowed_company_ids')
     def _compute_drawing_count(self):
         drawing = self.env['gt.drawing.register']
+        counts = dict(drawing._read_group([('project_id', 'in', self.ids)], ['project_id'], ['__count'])) if drawing.has_access('read') else {}
         for project in self:
-            project.drawing_count = drawing.search_count([('project_id', '=', project.id)]) if drawing.has_access('read') else 0
+            project.drawing_count = counts.get(project, 0)
 
     def action_open_drawings(self):
         self.ensure_one()

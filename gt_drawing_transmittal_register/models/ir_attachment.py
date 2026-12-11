@@ -27,9 +27,16 @@ class IrAttachment(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        for vals in vals_list:
+        secured = []
+        for original in vals_list:
+            vals = dict(original)
             self.browse()._guard_drawing_file(vals)
-        return super().create(vals_list)
+            if vals.get('res_model') == 'gt.drawing.revision':
+                vals.update(public=False, access_token=False, type='binary', url=False)
+            elif self.env.context.get('default_res_model') == 'gt.drawing.revision':
+                raise AccessError('Revision attachments require an explicit controlled owner.')
+            secured.append(vals)
+        return super().create(secured)
 
     def write(self, vals):
         self._guard_drawing_file(vals)

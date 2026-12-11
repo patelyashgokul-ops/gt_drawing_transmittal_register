@@ -21,7 +21,7 @@ class DrawingDiscipline(models.Model):
 
     def write(self, vals):
         if 'company_id' in vals and any(r.company_id.id != vals['company_id'] for r in self):
-            if self.env['gt.drawing.register'].sudo().search_count([('discipline_id', 'in', self.ids)], limit=1):
+            if self.env['gt.drawing.register'].sudo().with_context(active_test=False).search_count([('discipline_id', 'in', self.ids)], limit=1):
                 raise ValidationError('A referenced discipline cannot change company.')
         return super().write(self._normalize(vals))
 

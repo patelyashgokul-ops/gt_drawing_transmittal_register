@@ -30,9 +30,11 @@ class DrawingRegister(models.Model):
     _number_unique = models.Constraint('UNIQUE(company_id, project_id, normalized_drawing_number)', 'Drawing number already exists in this project.')
 
     @api.depends('revision_ids')
+    @api.depends_context('uid', 'allowed_company_ids')
     def _compute_revision_count(self):
+        counts = dict(self.env['gt.drawing.revision']._read_group([('drawing_id', 'in', self.ids)], ['drawing_id'], ['__count']))
         for drawing in self:
-            drawing.revision_count = self.env['gt.drawing.revision'].search_count([('drawing_id', '=', drawing.id)])
+            drawing.revision_count = counts.get(drawing, 0)
 
     @api.onchange('project_id')
     def _onchange_project_id(self):
@@ -49,6 +51,13 @@ class DrawingRegister(models.Model):
                 raise ValidationError('Drawing company must match the company-owned project.')
             if drawing.discipline_id and drawing.discipline_id.company_id != drawing.company_id:
                 raise ValidationError('Discipline must belong to the drawing company.')
+
+    @api.constrains('current_revision_id')
+    def _validate_current_revision(self):
+        for drawing in self:
+            revision = drawing.current_revision_id
+            if revision and (revision.drawing_id != drawing or revision.state != 'published'):
+                raise ValidationError('The current revision must be a published revision of this drawing.')
 
     @api.model
     def _number_vals(self, vals):

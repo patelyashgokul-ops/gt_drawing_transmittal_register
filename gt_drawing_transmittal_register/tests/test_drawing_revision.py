@@ -167,3 +167,24 @@ class TestDrawingRevision(DrawingCase):
             'drawing_id': drawing.id, 'revision_code': 'X'})
         self.assertEqual(revision.state, 'draft')
         self.assertFalse(revision.published_by_id)
+
+    def test_supported_file_signatures_and_private_defaults(self):
+        drawing = self.drawing()
+        samples = [('pdf', b'%PDF-1.4\n%%EOF'), ('dwg', b'AC1032\x00drawing'),
+                   ('dxf', b'0\nSECTION\n2\nHEADER\n0\nENDSEC\n0\nEOF\n'),
+                   ('png', b'\x89PNG\r\n\x1a\nimage'), ('jpg', b'\xff\xd8\xffimage'), ('jpeg', b'\xff\xd8\xffimage')]
+        for extension, raw in samples:
+            revision = self.model_as('gt.drawing.revision').with_context(default_public=True, default_access_token='forged').create({
+                'drawing_id': drawing.id, 'revision_code': extension, 'file_data': base64.b64encode(raw), 'file_name': 'file.' + extension})
+            attachment = self.attachment(revision)
+            self.assertFalse(attachment.public)
+            self.assertFalse(attachment.access_token)
+            self.assertEqual(attachment.type, 'binary')
+
+    def test_draft_replace_and_delete(self):
+        revision = self.revision()
+        data = base64.b64encode(b'%PDF-1.7\nreplacement\n%%EOF')
+        revision.write({'file_data': data, 'file_name': 'replacement.pdf'})
+        self.assertEqual(revision.file_checksum, hashlib.sha256(base64.b64decode(data)).hexdigest())
+        revision.unlink()
+        self.assertFalse(revision.exists())
