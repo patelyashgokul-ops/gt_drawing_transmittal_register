@@ -17,7 +17,8 @@ class DrawingDiscipline(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        return super().create([self._normalize(vals) for vals in vals_list])
+        defaults = self.default_get(['name', 'code'])
+        return super().create([self._normalize(dict(defaults, **vals)) for vals in vals_list])
 
     def write(self, vals):
         if 'company_id' in vals and any(r.company_id.id != vals['company_id'] for r in self):

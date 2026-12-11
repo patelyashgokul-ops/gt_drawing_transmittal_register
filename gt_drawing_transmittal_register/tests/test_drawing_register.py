@@ -6,6 +6,11 @@ from .common import DrawingCase
 
 @tagged('post_install', '-at_install')
 class TestDrawingRegister(DrawingCase):
+    def test_context_discipline_code_cannot_bypass_normalization(self):
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
+            self.env['gt.drawing.discipline'].with_context(default_code=' str ').create({
+                'name': 'Context duplicate', 'company_id': self.a.id})
+
     def test_t02_creation(self):
         drawing = self.drawing()
         self.assertEqual(drawing.project_id, self.p1)
@@ -73,6 +78,9 @@ class TestDrawingRegister(DrawingCase):
         drawing = self.drawing()
         with self.assertRaises(AccessError), self.cr.savepoint():
             self.drawing(drawing_number='ARCHIVED', active=False)
+        for value in (0, None, ''):
+            with self.assertRaises(AccessError), self.cr.savepoint():
+                self.drawing(drawing_number='ARCHIVED-COERCION', active=value)
         from_context = self.model_as('gt.drawing.register').with_context(default_active=False).create({
             'drawing_number': 'CONTEXT', 'name': 'Context', 'project_id': self.p1.id, 'company_id': self.a.id})
         self.assertTrue(from_context.active)

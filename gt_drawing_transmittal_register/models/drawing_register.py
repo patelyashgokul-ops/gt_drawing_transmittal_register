@@ -78,7 +78,7 @@ class DrawingRegister(models.Model):
                 raise AccessError('Current revision is controlled by publication.')
             if not (vals.get('drawing_number') or '').strip():
                 raise ValidationError('Drawing number is required.')
-            if vals.get('active') is False and not self.env.su and not self.env.user.has_group('gt_drawing_transmittal_register.group_drawing_manager'):
+            if not vals.get('active', True) and not self.env.su and not self.env.user.has_group('gt_drawing_transmittal_register.group_drawing_manager'):
                 raise AccessError('Only Drawing Managers can create archived drawings.')
         records = super().create([dict(self._number_vals(v), current_revision_id=False, active=v.get('active', True)) for v in vals_list])
         for record in records:

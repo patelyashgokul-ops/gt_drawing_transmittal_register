@@ -9,6 +9,19 @@ from .common import DrawingCase, PDF
 
 @tagged('post_install', '-at_install')
 class TestDrawingRevision(DrawingCase):
+    def test_context_revision_code_cannot_bypass_normalization(self):
+        first = self.revision()
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
+            self.model_as('gt.drawing.revision').with_context(
+                default_revision_code=' a ', default_normalized_revision_code='FORGED').create({'drawing_id': first.drawing_id.id})
+
+    def test_empty_upload_is_rejected(self):
+        from odoo.tools.binary import BinaryBytes
+        drawing = self.drawing()
+        for value in ('', b'', BinaryBytes(b''), {'filename': 'empty.pdf', 'content': ''}):
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                self.revision(drawing, file_data=value, file_name='empty.pdf')
+
     def test_t09_multiple_revisions(self):
         first = self.revision()
         second = self.revision(first.drawing_id, revision_code='P01')

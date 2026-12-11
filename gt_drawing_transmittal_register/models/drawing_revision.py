@@ -77,9 +77,15 @@ class DrawingRevision(models.Model):
         if 'file_data' in vals or 'file_name' in vals:
             data = vals.get('file_data', record.with_context(bin_size=False).file_data if record else False)
             embedded_name = data.get('filename') if isinstance(data, dict) else data.filename if isinstance(data, BinaryValue) else False
-            name = vals.get('file_name') or embedded_name or (record.file_name if record else False)
+            name = vals['file_name'] if 'file_name' in vals else embedded_name or (record.file_name if record else False)
             if isinstance(data, dict):
+                if 'content' in data and not data['content']:
+                    raise ValidationError('Drawing uploads must not be empty.')
+                if 'content' not in data and not record:
+                    raise ValidationError('A new file upload must contain file content.')
                 data = data.get('content', record.file_data if record else False)
+            if data is not False and data is not None and not data:
+                raise ValidationError('Drawing uploads must not be empty.')
             if data:
                 name, raw = self._validate_file(data, name)
                 vals.update(file_data=BinaryBytes(raw, filename=name), file_name=name,
@@ -142,6 +148,7 @@ class DrawingRevision(models.Model):
         for original in vals_list:
             self._check_input(original)
             vals = dict(original)
+            vals['revision_code'] = vals.get('revision_code', self.env.context.get('default_revision_code'))
             drawing = self.env['gt.drawing.register'].browse(vals.get('drawing_id') or self.env.context.get('default_drawing_id'))
             drawing.ensure_one()
             drawing.project_id._check_drawing_access()
@@ -153,8 +160,9 @@ class DrawingRevision(models.Model):
                         'published_at', 'rejected_by_id', 'rejected_at', 'superseded_at'):
                 vals[key] = False
             vals.update(state='draft', prepared_by_id=self.env.uid,
-                        file_data=vals.get('file_data', False), file_name=vals.get('file_name', False))
+                        file_data=vals.get('file_data', False))
             vals = self._content_vals(vals)
+            vals.setdefault('file_name', False)
             result |= super(DrawingRevision, self.with_context(_gt_file_cap=_FILE_CAPABILITY)).create(vals)
         for record in result:
             record._message_log(body='Drawing revision created.')
