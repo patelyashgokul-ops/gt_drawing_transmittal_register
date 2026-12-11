@@ -15,6 +15,10 @@ class TestDrawingRegister(DrawingCase):
             self.p1.write({'account_id': account.id})
             self.p1.flush_recordset(['company_id'])
         self.assertEqual(self.p1.company_id, revision.company_id)
+        unrelated = self.env['project.project'].create({'name': 'Project without drawing history', 'company_id': self.a.id})
+        unrelated.write({'account_id': account.id})
+        unrelated.flush_recordset(['company_id'])
+        self.assertEqual(unrelated.company_id, self.b)
 
     def test_context_discipline_code_cannot_bypass_normalization(self):
         with self.assertRaises(IntegrityError), self.cr.savepoint():
