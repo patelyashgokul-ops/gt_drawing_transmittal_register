@@ -1,0 +1,7 @@
+<odoo>
+    <menuitem id="menu_drawing_root" name="Drawing Control" sequence="30" groups="gt_drawing_transmittal_register.group_drawing_viewer"/>
+    <menuitem id="menu_drawings" name="Drawings" parent="menu_drawing_root" action="action_drawings" sequence="10"/>
+    <menuitem id="menu_revisions" name="Drawing Revisions" parent="menu_drawing_root" action="action_revisions" sequence="20"/>
+    <menuitem id="menu_drawing_config" name="Configuration" parent="menu_drawing_root" sequence="90" groups="gt_drawing_transmittal_register.group_drawing_manager"/>
+    <menuitem id="menu_disciplines" name="Disciplines" parent="menu_drawing_config" action="action_disciplines"/>
+</odoo>

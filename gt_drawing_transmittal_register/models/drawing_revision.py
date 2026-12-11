@@ -152,6 +152,10 @@ class DrawingRevision(models.Model):
         self.invalidate_recordset()
         for revision in self:
             revision.project_id._check_drawing_access()
+            if set(vals) == {'rejection_reason'} and revision.state == 'submitted':
+                self._require_role(True)
+                super(DrawingRevision, revision).write(vals)
+                continue
             if revision.state != 'draft':
                 raise ValidationError('Only draft revisions can be edited; create a new revision for corrections.')
             super(DrawingRevision, revision.with_context(_gt_file_cap=_FILE_CAPABILITY)).write(self._content_vals(vals, revision))
