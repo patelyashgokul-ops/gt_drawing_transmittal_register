@@ -10,15 +10,31 @@ class ProjectProject(models.Model):
     drawing_count = fields.Integer(compute='_compute_drawing_count', compute_sudo=False)
     drawing_ids = fields.One2many('gt.drawing.register', 'project_id', string='Drawings', copy=False)
 
-    def _lock_drawing_ownership(self):
+    def _lock_drawing_ownership(self, flush_company=True):
         if not self:
             return
         self.check_access('read')
-        self.flush_recordset(['company_id'])
+        if flush_company:
+            self.flush_recordset(['company_id'])
         self.env.cr.execute('SELECT id FROM project_project WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(self.ids)])
         # Version the shared owner so stale REPEATABLE READ transactions retry.
         self.env.cr.execute('UPDATE project_project SET id = id WHERE id IN %s', [tuple(self.ids)])
-        self.invalidate_recordset(['company_id'])
+        if flush_company:
+            self.invalidate_recordset(['company_id'])
+
+    @api.depends('account_id.company_id', 'partner_id.company_id')
+    def _compute_company_id(self):
+        # Native Project can derive its company from an analytic account.
+        # That computation does not pass through project.write(company_id=...).
+        # Use the same ownership fence before computing, without recursively
+        # flushing the very field currently being computed.
+        persistent = self.filtered(lambda project: isinstance(project.id, int))
+        persistent._lock_drawing_ownership(flush_company=False)
+        super()._compute_company_id()
+        for project in persistent:
+            if self.env['gt.drawing.register'].sudo().with_context(active_test=False).search_count([
+                    ('project_id', '=', project.id), ('company_id', '!=', project.company_id.id)], limit=1):
+                raise ValidationError('A computed project company cannot change drawing ownership.')
 
     def _check_drawing_access(self):
         self.check_access('read')
