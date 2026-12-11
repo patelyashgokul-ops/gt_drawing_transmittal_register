@@ -34,5 +34,5 @@ class DrawingDiscipline(models.Model):
                 if not vals[key]:
                     raise ValidationError('Discipline name and code are required.')
         if 'code' in vals:
-            vals['code'] = vals['code'].upper()
+            vals['code'] = ''.join(vals['code'].split()).upper()
         return vals

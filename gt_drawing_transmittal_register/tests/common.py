@@ -3,7 +3,7 @@ from odoo import Command
 from odoo.tests.common import TransactionCase
 
 
-PDF = base64.b64encode(b'%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n')
+PDF = base64.b64encode(b'%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n').decode()
 PREFIX = 'gt_drawing_transmittal_register.'
 
 

@@ -68,3 +68,14 @@ class TestDrawingSecurity(DrawingCase):
         from odoo import Command
         with self.assertRaises(AccessError), self.cr.savepoint():
             self.p1.with_user(self.outsider).write({'drawing_user_ids': [Command.link(self.outsider.id)]})
+
+    def test_authorized_binary_download_and_no_tokens(self):
+        revision = self.published()
+        attachment = self.attachment(revision)
+        binary = self.model_as('ir.binary', self.viewer)
+        result = binary._find_record(res_model=revision._name, res_id=revision.id, field='file_data')
+        self.assertEqual(result.file_data.to_base64(), PDF)
+        result = binary._find_record(res_model='ir.attachment', res_id=attachment.id, field='raw')
+        self.assertEqual(result.id, attachment.id)
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            attachment.with_user(self.manager).generate_access_token()

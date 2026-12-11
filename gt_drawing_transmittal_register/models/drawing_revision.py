@@ -5,6 +5,7 @@ import re
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
+from odoo.tools.binary import BinaryBytes, BinaryValue
 
 
 # An in-process capability, never a serializable caller-provided bypass flag.
@@ -75,10 +76,14 @@ class DrawingRevision(models.Model):
             vals.update(revision_code=code, normalized_revision_code=code.upper())
         if 'file_data' in vals or 'file_name' in vals:
             data = vals.get('file_data', record.with_context(bin_size=False).file_data if record else False)
-            name = vals.get('file_name', record.file_name if record else False)
+            embedded_name = data.get('filename') if isinstance(data, dict) else data.filename if isinstance(data, BinaryValue) else False
+            name = vals.get('file_name') or embedded_name or (record.file_name if record else False)
+            if isinstance(data, dict):
+                data = data.get('content', record.file_data if record else False)
             if data:
                 name, raw = self._validate_file(data, name)
-                vals.update(file_name=name, file_checksum=hashlib.sha256(raw).hexdigest(), file_size=len(raw))
+                vals.update(file_data=BinaryBytes(raw, filename=name), file_name=name,
+                            file_checksum=hashlib.sha256(raw).hexdigest(), file_size=len(raw))
             else:
                 vals.update(file_checksum=False, file_size=0)
         return vals
@@ -94,12 +99,19 @@ class DrawingRevision(models.Model):
             raise ValidationError('Supported drawing files: PDF, DWG, DXF, PNG and JPEG.')
         # Fixed 25 MiB MVP cap. Reject encoded payloads before decoding as well.
         limit = 25 * 1024 * 1024
-        if len(data) > ((limit + 2) // 3) * 4:
-            raise ValidationError('Drawing files may not exceed 25 MiB.')
-        try:
-            raw = base64.b64decode(data, validate=True)
-        except (ValueError, binascii.Error) as exc:
-            raise ValidationError('Invalid binary file encoding.') from exc
+        if isinstance(data, BinaryValue):
+            if data.size > limit:
+                raise ValidationError('Drawing files may not exceed 25 MiB.')
+            raw = data.content
+        else:
+            if not isinstance(data, (str, bytes)):
+                raise ValidationError('Invalid drawing binary value.')
+            if len(data) > ((limit + 2) // 3) * 4:
+                raise ValidationError('Drawing files may not exceed 25 MiB.')
+            try:
+                raw = base64.b64decode(data, validate=True)
+            except (ValueError, binascii.Error) as exc:
+                raise ValidationError('Invalid binary file encoding.') from exc
         if not raw or len(raw) > limit:
             raise ValidationError('Drawing files must be nonempty and at most 25 MiB.')
         valid = {'pdf': raw.startswith(b'%PDF-'), 'dwg': bool(re.match(rb'AC10[0-9]{2}', raw)),
@@ -144,6 +156,8 @@ class DrawingRevision(models.Model):
                         file_data=vals.get('file_data', False), file_name=vals.get('file_name', False))
             vals = self._content_vals(vals)
             result |= super(DrawingRevision, self.with_context(_gt_file_cap=_FILE_CAPABILITY)).create(vals)
+        for record in result:
+            record._message_log(body='Drawing revision created.')
         return result.with_env(self.env)
 
     def write(self, vals):
@@ -187,6 +201,7 @@ class DrawingRevision(models.Model):
             self._check_integrity()
         vals = {'state': target, target + '_by_id': self.env.uid, target + '_at': fields.Datetime.now()}
         super(DrawingRevision, self).write(vals)
+        self._message_log(body='Revision %s.' % target)
 
     def action_submit(self):
         self._transition('draft', 'submitted')
@@ -224,10 +239,12 @@ class DrawingRevision(models.Model):
             now = fields.Datetime.now()
             if previous:
                 super(DrawingRevision, previous).write({'state': 'superseded', 'superseded_at': now})
+                previous._message_log(body='Revision superseded.')
             super(DrawingRevision, self).write({'state': 'published', 'published_by_id': self.env.uid, 'published_at': now})
             # Parent write deliberately bypasses only this module's protected-field guard.
             from .drawing_register import DrawingRegister
             super(DrawingRegister, drawing).write({'current_revision_id': self.id})
+            self._message_log(body='Revision published.')
         return True
 
     def action_create_next_revision(self):

@@ -8,6 +8,7 @@ class ProjectProject(models.Model):
     drawing_user_ids = fields.Many2many('res.users', 'gt_drawing_project_user_rel', 'project_id', 'user_id',
         string='Drawing Authorized Users', domain="[('share', '=', False)]", copy=False)
     drawing_count = fields.Integer(compute='_compute_drawing_count', compute_sudo=False)
+    drawing_ids = fields.One2many('gt.drawing.register', 'project_id', string='Drawings', copy=False)
 
     def _check_drawing_access(self):
         self.check_access('read')
@@ -31,6 +32,7 @@ class ProjectProject(models.Model):
         return super().write(vals)
 
     @api.depends_context('uid', 'allowed_company_ids')
+    @api.depends('drawing_ids', 'drawing_ids.active', 'drawing_user_ids', 'user_id')
     def _compute_drawing_count(self):
         drawing = self.env['gt.drawing.register']
         counts = dict(drawing._read_group([('project_id', 'in', self.ids)], ['project_id'], ['__count'])) if drawing.has_access('read') else {}

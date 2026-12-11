@@ -3,6 +3,7 @@ import hashlib
 from unittest.mock import patch
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
+from psycopg2 import IntegrityError
 from .common import DrawingCase, PDF
 
 
@@ -15,14 +16,14 @@ class TestDrawingRevision(DrawingCase):
 
     def test_t10_duplicate_code(self):
         first = self.revision()
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.revision(first.drawing_id, revision_code=' a ')
 
     def test_t11_duplicate_sequence(self):
         first = self.revision()
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.revision(first.drawing_id, revision_code='B', revision_sequence=1)
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.revision(first.drawing_id, revision_code='C', revision_sequence=0)
 
     def test_t12_missing_file(self):
@@ -119,7 +120,7 @@ class TestDrawingRevision(DrawingCase):
         self.assertTrue(first.superseded_at)
         self.assertEqual(first.published_at, stamp)
         self.assertEqual(second.drawing_id.current_revision_id, second)
-        self.assertEqual(first.with_context(bin_size=False).file_data, PDF)
+        self.assertEqual(first.file_data.to_base64(), PDF)
 
     def test_t27_older_publication(self):
         first = self.approved()
@@ -188,3 +189,43 @@ class TestDrawingRevision(DrawingCase):
         self.assertEqual(revision.file_checksum, hashlib.sha256(base64.b64decode(data)).hexdigest())
         revision.unlink()
         self.assertFalse(revision.exists())
+
+    def test_native_binary_and_browser_upload(self):
+        from odoo.tools.binary import BinaryBytes
+        drawing = self.drawing()
+        revision = self.model_as('gt.drawing.revision').create({'drawing_id': drawing.id, 'revision_code': 'UI',
+            'file_data': {'filename': '../browser.pdf', 'content': PDF}})
+        self.assertEqual(revision.file_name, 'browser.pdf')
+        revision.write({'file_data': BinaryBytes(base64.b64decode(PDF), filename='native.pdf')})
+        self.assertEqual(revision.file_name, 'native.pdf')
+        revision.write({'file_data': {'filename': 'renamed.pdf'}})
+        self.assertEqual(revision.file_name, 'renamed.pdf')
+        revision._check_integrity()
+
+    def test_checksum_rechecked_at_approval_and_publication(self):
+        revision = self.revision()
+        revision.action_submit()
+        original = revision.file_checksum
+        self.cr.execute('UPDATE gt_drawing_revision SET file_checksum = %s WHERE id = %s', ['corrupted', revision.id])
+        revision.invalidate_recordset(['file_checksum'])
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            revision.with_user(self.manager).action_approve()
+        self.cr.execute('UPDATE gt_drawing_revision SET file_checksum = %s WHERE id = %s', [original, revision.id])
+        revision.invalidate_recordset(['file_checksum'])
+        revision.with_user(self.manager).action_approve()
+        self.cr.execute('UPDATE gt_drawing_revision SET file_checksum = %s WHERE id = %s', ['corrupted', revision.id])
+        revision.invalidate_recordset(['file_checksum'])
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            revision.with_user(self.manager).action_publish()
+
+    def test_transition_audit_is_internal_and_cannot_be_suppressed(self):
+        revision = self.revision().with_context(tracking_disable=True, mail_notrack=True)
+        revision.action_submit()
+        revision.with_user(self.manager).action_approve()
+        revision.with_user(self.manager).action_publish()
+        messages = self.env['mail.message'].search([('model', '=', revision._name), ('res_id', '=', revision.id)])
+        for body in ('Revision submitted.', 'Revision approved.', 'Revision published.'):
+            logs = messages.filtered(lambda m: body in str(m.body))
+            self.assertTrue(logs)
+            self.assertFalse(logs.mapped('attachment_ids'))
+            self.assertFalse(logs.mapped('notification_ids'))

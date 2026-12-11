@@ -29,7 +29,7 @@ class DrawingRegister(models.Model):
     notes = fields.Html()
     _number_unique = models.Constraint('UNIQUE(company_id, project_id, normalized_drawing_number)', 'Drawing number already exists in this project.')
 
-    @api.depends('revision_ids')
+    @api.depends('revision_ids', 'revision_ids.state')
     @api.depends_context('uid', 'allowed_company_ids')
     def _compute_revision_count(self):
         counts = dict(self.env['gt.drawing.revision']._read_group([('drawing_id', 'in', self.ids)], ['drawing_id'], ['__count']))
@@ -78,7 +78,10 @@ class DrawingRegister(models.Model):
                 raise AccessError('Current revision is controlled by publication.')
             if not (vals.get('drawing_number') or '').strip():
                 raise ValidationError('Drawing number is required.')
-        return super().create([dict(self._number_vals(v), current_revision_id=False) for v in vals_list])
+        records = super().create([dict(self._number_vals(v), current_revision_id=False) for v in vals_list])
+        for record in records:
+            record._message_log(body='Drawing created.')
+        return records
 
     def _lock(self):
         self.flush_recordset()
@@ -97,7 +100,11 @@ class DrawingRegister(models.Model):
                         raise ValidationError('Drawings with revision history cannot change ownership.')
         if 'active' in vals and not self.env.user.has_group('gt_drawing_transmittal_register.group_drawing_manager') and not self.env.su:
             raise AccessError('Only Drawing Managers can archive drawings.')
-        return super().write(self._number_vals(vals))
+        changed_active = self.filtered(lambda r: 'active' in vals and r.active != vals['active'])
+        result = super().write(self._number_vals(vals))
+        for record in changed_active:
+            record._message_log(body='Drawing archived.' if not vals['active'] else 'Drawing unarchived.')
+        return result
 
     def unlink(self):
         self.check_access('unlink')

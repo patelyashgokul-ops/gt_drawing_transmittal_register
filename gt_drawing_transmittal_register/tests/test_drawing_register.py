@@ -1,4 +1,5 @@
 from odoo.exceptions import AccessError, ValidationError
+from psycopg2 import IntegrityError
 from odoo.tests import tagged
 from .common import DrawingCase
 
@@ -17,12 +18,12 @@ class TestDrawingRegister(DrawingCase):
 
     def test_t04_duplicate_number(self):
         self.drawing()
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.drawing()
 
     def test_t05_normalized_duplicate(self):
         self.drawing(drawing_number=' a-001 ')
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.drawing(drawing_number='A-001')
 
     def test_t06_separate_project(self):
@@ -40,7 +41,7 @@ class TestDrawingRegister(DrawingCase):
             self.drawing(discipline_id=discipline.id)
 
     def test_discipline_normalization_and_history(self):
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
             self.env['gt.drawing.discipline'].create({'name': 'Duplicate', 'code': ' str ', 'company_id': self.a.id})
         self.drawing()
         with self.assertRaises(Exception), self.cr.savepoint():
