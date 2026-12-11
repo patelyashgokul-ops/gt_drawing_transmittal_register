@@ -10,6 +10,16 @@ class ProjectProject(models.Model):
     drawing_count = fields.Integer(compute='_compute_drawing_count', compute_sudo=False)
     drawing_ids = fields.One2many('gt.drawing.register', 'project_id', string='Drawings', copy=False)
 
+    def _lock_drawing_ownership(self):
+        if not self:
+            return
+        self.check_access('read')
+        self.flush_recordset(['company_id'])
+        self.env.cr.execute('SELECT id FROM project_project WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(self.ids)])
+        # Version the shared owner so stale REPEATABLE READ transactions retry.
+        self.env.cr.execute('UPDATE project_project SET id = id WHERE id IN %s', [tuple(self.ids)])
+        self.invalidate_recordset(['company_id'])
+
     def _check_drawing_access(self):
         self.check_access('read')
         for project in self:
@@ -25,6 +35,8 @@ class ProjectProject(models.Model):
             if not self.env.user.has_group('project.group_project_manager'):
                 raise AccessError('Only project administrators can assign drawing access.')
         if 'company_id' in vals:
+            self.check_access('write')
+            self._lock_drawing_ownership()
             # Existence-only sudo prevents a hidden drawing from losing its historical owner.
             for project in self:
                 if project.company_id.id != vals['company_id'] and self.env['gt.drawing.register'].sudo().with_context(active_test=False).search_count([('project_id', '=', project.id)], limit=1):

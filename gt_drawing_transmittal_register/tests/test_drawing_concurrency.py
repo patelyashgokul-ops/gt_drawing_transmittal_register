@@ -14,6 +14,46 @@ from .common import PDF, PREFIX
 
 @tagged('post_install', '-at_install')
 class TestDrawingConcurrency(TransactionCase):
+    def test_overlapping_company_change_and_drawing_creation(self):
+        if not self.cr.dbname.startswith('gt_dtr_p1_'):
+            self.skipTest('Committed ownership fixtures require a disposable gt_dtr_p1_* database.')
+        registry = self.env.registry
+        for relation in ('project', 'discipline'):
+            with registry.cursor() as cr:
+                env = api.Environment(cr, SUPERUSER_ID, {})
+                company_a = env['res.company'].create({'name': 'Ownership A ' + uuid.uuid4().hex})
+                company_b = env['res.company'].create({'name': 'Ownership B ' + uuid.uuid4().hex})
+                company_ids = [company_a.id, company_b.id]
+                env = api.Environment(cr, SUPERUSER_ID, {'allowed_company_ids': company_ids})
+                project = env['project.project'].create({'name': 'Ownership project', 'company_id': company_a.id})
+                discipline = env['gt.drawing.discipline'].create({'name': 'Ownership discipline', 'code': 'OWN', 'company_id': company_a.id})
+                project_id, discipline_id = project.id, discipline.id
+                cr.commit()
+            # Both transactions overlap: the changing transaction establishes
+            # its snapshot before a second independent transaction creates a reference.
+            with registry.cursor() as change_cr:
+                changing_env = api.Environment(change_cr, SUPERUSER_ID, {'allowed_company_ids': company_ids})
+                parent = changing_env['project.project'].browse(project_id) if relation == 'project' else changing_env['gt.drawing.discipline'].browse(discipline_id)
+                self.assertEqual(parent.company_id.id, company_ids[0])
+                with registry.cursor() as create_cr:
+                    creating_env = api.Environment(create_cr, SUPERUSER_ID, {'allowed_company_ids': company_ids})
+                    drawing = creating_env['gt.drawing.register'].create({'name': 'Overlapping ownership', 'drawing_number': uuid.uuid4().hex,
+                        'project_id': project_id, 'discipline_id': discipline_id, 'company_id': company_ids[0], 'responsible_user_id': False})
+                    drawing_id = drawing.id
+                    create_cr.commit()
+                try:
+                    parent.write({'company_id': company_ids[1]})
+                except (SerializationFailure, ValidationError):
+                    change_cr.rollback()
+                else:
+                    change_cr.rollback()
+                    self.fail('An old snapshot allowed a referenced %s to change company' % relation)
+            with registry.cursor() as cr:
+                env = api.Environment(cr, SUPERUSER_ID, {'allowed_company_ids': company_ids})
+                drawing = env['gt.drawing.register'].browse(drawing_id)
+                self.assertEqual(drawing.company_id, drawing.project_id.company_id)
+                self.assertEqual(drawing.company_id, drawing.discipline_id.company_id)
+
     def test_t39_concurrent_publication_and_allocation(self):
         if not self.cr.dbname.startswith('gt_dtr_p1_'):
             self.skipTest('Independent committed fixtures require a dedicated gt_dtr_p1_* database.')
