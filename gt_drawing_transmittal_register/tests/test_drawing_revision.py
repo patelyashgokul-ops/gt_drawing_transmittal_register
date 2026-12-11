@@ -1,0 +1,169 @@
+import base64
+import hashlib
+from unittest.mock import patch
+from odoo.exceptions import AccessError, ValidationError
+from odoo.tests import tagged
+from .common import DrawingCase, PDF
+
+
+@tagged('post_install', '-at_install')
+class TestDrawingRevision(DrawingCase):
+    def test_t09_multiple_revisions(self):
+        first = self.revision()
+        second = self.revision(first.drawing_id, revision_code='P01')
+        self.assertEqual((first.revision_sequence, second.revision_sequence), (1, 2))
+
+    def test_t10_duplicate_code(self):
+        first = self.revision()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.revision(first.drawing_id, revision_code=' a ')
+
+    def test_t11_duplicate_sequence(self):
+        first = self.revision()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.revision(first.drawing_id, revision_code='B', revision_sequence=1)
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.revision(first.drawing_id, revision_code='C', revision_sequence=0)
+
+    def test_t12_missing_file(self):
+        revision = self.revision(file_data=False)
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            revision.action_submit()
+
+    def test_t13_unsupported_file(self):
+        for name, data in [('file.exe', PDF), ('file.pdf', base64.b64encode(b'not pdf')), ('file.pdf', b'invalid-base64')]:
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                self.revision(file_name=name, file_data=data)
+
+    def test_t14_size_limit(self):
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.revision(file_data=base64.b64encode(b'%PDF-' + b'X' * (25 * 1024 * 1024)))
+
+    def test_t15_checksum(self):
+        revision = self.revision(file_name='../drawing.pdf')
+        self.assertEqual(revision.file_name, 'drawing.pdf')
+        self.assertEqual(revision.file_checksum, hashlib.sha256(base64.b64decode(PDF)).hexdigest())
+        self.assertEqual(revision.file_size, len(base64.b64decode(PDF)))
+
+    def test_t16_submission(self):
+        revision = self.revision()
+        revision.action_submit()
+        self.assertEqual(revision.state, 'submitted')
+        self.assertEqual(revision.submitted_by_id, self.controller)
+        self.assertTrue(revision.submitted_at)
+
+    def test_t17_unauthorized_approval(self):
+        revision = self.revision()
+        revision.action_submit()
+        for user in (self.controller, self.viewer, self.pm):
+            with self.assertRaises(AccessError), self.cr.savepoint():
+                revision.with_user(user).action_approve()
+
+    def test_t18_approval(self):
+        revision = self.approved()
+        self.assertEqual(revision.state, 'approved')
+        self.assertEqual(revision.approved_by_id, self.manager)
+
+    def test_t19_rejection(self):
+        revision = self.revision()
+        revision.action_submit()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            revision.with_user(self.manager).action_reject()
+        revision.with_user(self.manager).write({'rejection_reason': 'Incorrect dimensions'})
+        revision.with_user(self.manager).action_reject()
+        self.assertEqual(revision.state, 'rejected')
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            revision.with_user(self.manager).action_publish()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            revision.write({'revision_code': 'B'})
+
+    def test_t20_invalid_transitions(self):
+        revision = self.revision()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            revision.with_user(self.manager).action_approve()
+        for vals in ({'state': 'published'}, {'approved_by_id': self.manager.id}, {'file_checksum': 'forged'}):
+            with self.assertRaises(AccessError), self.cr.savepoint():
+                revision.write(vals)
+
+    def test_t21_approved_content(self):
+        revision = self.approved()
+        for vals in ({'file_data': PDF}, {'file_name': 'other.pdf'}, {'revision_code': 'B'}, {'revision_description': 'changed'}):
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                revision.write(vals)
+
+    def test_t22_direct_attachment_write(self):
+        revision = self.approved()
+        attachment = self.attachment(revision)
+        self.assertEqual(len(attachment), 1)
+        for vals in ({'datas': PDF}, {'raw': b'%PDF-new'}, {'name': 'new.pdf'}, {'public': True},
+                     {'res_model': 'res.partner', 'res_id': self.manager.partner_id.id}, {'access_token': 'public-token'}, {'res_field': False}):
+            with self.assertRaises(AccessError), self.cr.savepoint():
+                attachment.with_user(self.manager).with_context(_gt_file_cap=True).write(vals)
+
+    def test_t23_direct_attachment_unlink(self):
+        revision = self.approved()
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            self.attachment(revision).with_user(self.manager).unlink()
+
+    def test_t24_publication(self):
+        revision = self.published()
+        self.assertEqual(revision.drawing_id.current_revision_id, revision)
+        self.assertEqual(revision.state, 'published')
+        self.assertEqual(revision.published_by_id, self.manager)
+
+    def test_t25_t26_supersession_history(self):
+        first = self.published()
+        stamp = first.published_at
+        second = self.published(self.revision(first.drawing_id, revision_code='B'))
+        self.assertEqual(first.state, 'superseded')
+        self.assertTrue(first.superseded_at)
+        self.assertEqual(first.published_at, stamp)
+        self.assertEqual(second.drawing_id.current_revision_id, second)
+        self.assertEqual(first.with_context(bin_size=False).file_data, PDF)
+
+    def test_t27_older_publication(self):
+        first = self.approved()
+        self.published(self.revision(first.drawing_id, revision_code='B'))
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            first.with_user(self.manager).action_publish()
+
+    def test_t29_historical_deletion(self):
+        revision = self.published()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            revision.unlink()
+
+    def test_t30_reassignment(self):
+        revision = self.published()
+        for vals in ({'drawing_id': revision.drawing_id.id}, {'company_id': self.b.id}, {'revision_sequence': 99}):
+            with self.assertRaises(AccessError), self.cr.savepoint():
+                revision.write(vals)
+
+    def test_t37_repeated_publication(self):
+        revision = self.published()
+        stamp = revision.published_at
+        revision.with_user(self.manager).action_publish()
+        self.assertEqual(revision.published_at, stamp)
+        self.assertEqual(revision.drawing_id.current_revision_id, revision)
+
+    def test_t38_atomic_failure(self):
+        first = self.published()
+        second = self.approved(self.revision(first.drawing_id, revision_code='B'))
+        drawing_class = type(self.env['gt.drawing.register'])
+        original = drawing_class._check_company
+        def fail_pointer(records, *args, **kwargs):
+            if records.current_revision_id == second:
+                raise ValidationError('Injected failure after pointer update')
+            return original(records, *args, **kwargs)
+        with patch.object(drawing_class, '_check_company', fail_pointer):
+            with self.assertRaises(ValidationError):
+                second.with_user(self.manager).action_publish()
+        self.assertEqual(first.state, 'published')
+        self.assertEqual(second.state, 'approved')
+        self.assertEqual(first.drawing_id.current_revision_id, first)
+
+    def test_context_defaults_cannot_forge_lifecycle(self):
+        drawing = self.drawing()
+        revision = self.model_as('gt.drawing.revision').with_context(default_state='published', default_published_by_id=self.manager.id).create({
+            'drawing_id': drawing.id, 'revision_code': 'X'})
+        self.assertEqual(revision.state, 'draft')
+        self.assertFalse(revision.published_by_id)

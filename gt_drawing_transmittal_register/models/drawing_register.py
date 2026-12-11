@@ -67,7 +67,9 @@ class DrawingRegister(models.Model):
         for vals in vals_list:
             if 'current_revision_id' in vals:
                 raise AccessError('Current revision is controlled by publication.')
-        return super().create([self._number_vals(v) for v in vals_list])
+            if not (vals.get('drawing_number') or '').strip():
+                raise ValidationError('Drawing number is required.')
+        return super().create([dict(self._number_vals(v), current_revision_id=False) for v in vals_list])
 
     def _lock(self):
         self.flush_recordset()

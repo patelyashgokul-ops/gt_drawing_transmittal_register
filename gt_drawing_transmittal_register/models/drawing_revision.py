@@ -137,7 +137,11 @@ class DrawingRevision(models.Model):
                 raise ValidationError('Unarchive the drawing before creating revisions.')
             last = self.sudo().search([('drawing_id', '=', drawing.id)], order='revision_sequence desc', limit=1)
             vals['revision_sequence'] = vals.get('revision_sequence', last.revision_sequence + 1)
-            vals['prepared_by_id'] = self.env.uid
+            for key in ('submitted_by_id', 'submitted_at', 'approved_by_id', 'approved_at', 'published_by_id',
+                        'published_at', 'rejected_by_id', 'rejected_at', 'superseded_at'):
+                vals[key] = False
+            vals.update(state='draft', prepared_by_id=self.env.uid,
+                        file_data=vals.get('file_data', False), file_name=vals.get('file_name', False))
             vals = self._content_vals(vals)
             result |= super(DrawingRevision, self.with_context(_gt_file_cap=_FILE_CAPABILITY)).create(vals)
         return result.with_env(self.env)
