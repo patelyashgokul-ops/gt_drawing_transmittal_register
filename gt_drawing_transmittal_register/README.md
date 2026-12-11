@@ -16,4 +16,6 @@ All revision attachment changes must originate from the controlled draft binary 
 
 Backend list/form/search architecture, actions, domains and security are verified through ORM tests. Visual browser, CSS and responsive rendering are not checked. No Computer Use is used. Temporary commands, logs, environment evidence, static checks and the acceptance report are in `.test/`; permanent Odoo tests are in `tests/`. The concurrency test commits independent fixtures only in a dedicated `gt_dtr_p1_*` database and skips elsewhere. Do not run destructive validation against customer databases.
 
+Reverification also covers codes supplied through context defaults, explicit empty uploads, boolean coercion in archive requests, overlapping drawing creation/company changes, and project companies recomputed from analytic accounts. Project and discipline ownership changes share transaction fences with drawing creation. Projects with drawing history reject a derived company change; projects without drawings retain native company computation behavior.
+
 Phase 1 excludes transmittals, distribution, public links, portal routes/acknowledgement, redistribution, reports and dashboards. Those later phases must preserve the existing project/company authorization, immutable files and revision history.
