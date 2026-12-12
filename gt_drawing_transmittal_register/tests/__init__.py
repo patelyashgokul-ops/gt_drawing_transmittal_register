@@ -10,3 +10,8 @@ from . import test_transmittal_concurrency
 from . import test_transmittal_workload
 from . import test_drawing_delivery
 from . import test_drawing_portal
+from . import test_manual_acknowledgement
+from . import test_drawing_acknowledgement
+from . import test_drawing_portal_security
+from . import test_drawing_communication_concurrency
+from . import test_drawing_communication_workflow

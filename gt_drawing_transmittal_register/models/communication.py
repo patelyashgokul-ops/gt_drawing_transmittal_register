@@ -322,8 +322,8 @@ class CommunicationWizard(models.TransientModel):
     mode = fields.Selection(MODES, default='ack', required=True)
     transmittal_id = fields.Many2one(HEADER, required=True, domain="[('state','=','issued')]")
     transmittal_recipient_id = fields.Many2one(RECIPIENT, domain="[('transmittal_id','=',transmittal_id)]")
-    recipient_ids = fields.Many2many(RECIPIENT, domain="[('transmittal_id','=',transmittal_id)]")
-    assignment_ids = fields.Many2many(ASSIGN, domain="[('transmittal_recipient_id','=',transmittal_recipient_id)]")
+    recipient_ids = fields.Many2many(RECIPIENT, 'gt_ack_wizard_recipient_rel', domain="[('transmittal_id','=',transmittal_id)]")
+    assignment_ids = fields.Many2many(ASSIGN, 'gt_ack_wizard_assignment_rel', domain="[('transmittal_recipient_id','=',transmittal_recipient_id)]")
     acknowledgement_date = fields.Date()
     delivery_date = fields.Date()
     delivery_method = fields.Selection([('print', 'Printed copies'), ('handover', 'In-person handover'),
