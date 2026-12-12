@@ -84,7 +84,12 @@ class ControlCenter(models.AbstractModel):
         projects = choose('project', projects_for(env, companies))
         base = [('project_id', 'in', projects.ids), ('company_id', 'in', companies.ids)]
         drawings = env[DRAWING].with_context(active_test=False).search(base)
-        statuses = env[STATUS].search(base)
+        statuses = env[STATUS].search_fetch(base, [
+            'drawing_id', 'partner_id', 'discipline_id', 'project_id', 'is_required_recipient',
+            'current_revision_id', 'current_revision_issued', 'current_revision_acknowledged',
+            'missing_distribution', 'outdated_exposure', 'pending_acknowledgement',
+            'delivery_followup_required', 'last_evaluated_at',
+        ], order='id')
         choose('discipline', drawings.discipline_id)
         choose('drawing', drawings)
         choose('recipient', statuses.partner_id)
@@ -100,15 +105,23 @@ class ControlCenter(models.AbstractModel):
         scope = [('drawing_id', 'in', drawings.ids)]
         if filters.get('recipient'):
             scope.append(('partner_id', '=', filters['recipient']))
-        assignments = env[ASSIGN].search(scope)
-        headers = env[HEADER].search([('id', 'in', assignments.transmittal_id.ids)])
+        assignments = env[ASSIGN].search_fetch(scope, ['transmittal_id'], order='id')
+        headers = env[HEADER].search_fetch([('id', 'in', assignments.transmittal_id.ids)], [
+            'state', 'company_id', 'acknowledgement_required', 'acknowledgement_due_date',
+            'issued_at', 'cancelled_at',
+        ], order='id')
         issued = headers.filtered(lambda h: h.state == 'issued')
-        required = assignments.filtered(lambda a: a.transmittal_id.state == 'issued'
-                                         and a.transmittal_id.acknowledgement_required)
-        done = required.filtered('acknowledgement_ids')
-        pending = required - done
+        receipts = env[ACK].search_fetch([('assignment_id', 'in', assignments.ids)],
+                                        ['assignment_id', 'recorded_at'], order='id')
         dates = {c.id: today(c) for c in companies}
-        days = {a.id: age(a, dates) for a in pending}
+        # A deadline belongs to a header. Compute the interval once per
+        # issue, then partition exact assignments using the receipt index.
+        deadlines = {h.id: max(0, (dates[h.company_id.id] - h.acknowledgement_due_date).days)
+                     if h.acknowledgement_due_date else 0 for h in issued if h.acknowledgement_required}
+        required = assignments.filtered(lambda a: a.transmittal_id.id in deadlines)
+        done = required & receipts.assignment_id
+        pending = required - done
+        days = {a.id: deadlines[a.transmittal_id.id] for a in pending}
         overdue = pending.filtered(lambda a: days[a.id])
         active = drawings.filtered('active')
         published = active.filtered('current_revision_id')
@@ -155,8 +168,8 @@ class ControlCenter(models.AbstractModel):
 
         exceptions = breakdown(gaps, 'project_id', ['outdated', 'missing', 'other'])
         disciplines = breakdown(active, 'discipline_id', ['registered', 'published', 'positions', 'covered', 'gaps'])
-        revisions = env[REVISION].search([('drawing_id', 'in', drawings.ids), ('published_at', '!=', False)])
-        receipts = env[ACK].search([('assignment_id', 'in', assignments.ids)])
+        revisions = env[REVISION].search_fetch([('drawing_id', 'in', drawings.ids), ('published_at', '!=', False)],
+                                               ['published_at'], order='id')
         months = defaultdict(dict)
         recent = []
 
