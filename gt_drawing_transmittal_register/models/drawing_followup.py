@@ -110,7 +110,20 @@ class DrawingFollowup(models.Model):
 class Activity(models.Model):
     _inherit = 'mail.activity'
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        if not self.env.su:
+            target = self.env['ir.model']._get_id(FOLLOW)
+            defaults = self.env.context
+            if any(v.get('res_model_id', defaults.get('default_res_model_id')) == target
+                   or v.get('res_model', defaults.get('default_res_model')) == FOLLOW for v in vals_list):
+                raise AccessError('Drawing Control schedules follow-up reminders.')
+        return super().create(vals_list)
+
     def write(self, vals):
+        if not self.env.su and (vals.get('res_model') == FOLLOW or
+                ('res_model_id' in vals and vals['res_model_id'] == self.env['ir.model']._get_id(FOLLOW))):
+            raise AccessError('Cannot move another activity to a controlled follow-up.')
         if {'user_id', 'res_model_id', 'res_id', 'res_model', 'activity_type_id', 'date_deadline'} & vals.keys() or vals.get('active'):
             if any(a.res_model == FOLLOW for a in self.sudo()) and not self.env.su:
                 raise AccessError('Drawing reminders follow the authorized business owner and deadline.')
