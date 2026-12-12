@@ -1,6 +1,6 @@
-# Drawing Transmittal Register — Phase 1
+# Drawing Transmittal Register — Phase 2
 
-Odoo 20 Community drawing register and controlled revision lifecycle. Published by Golok Technology, OPL-1; USD 119. Support: patelyash.gokul@gmail.com.
+Odoo 20 Community drawing register, controlled revision lifecycle, distribution register and formal transmittals. Published by Golok Technology, OPL-1; USD 119. Support: patelyash.gokul@gmail.com.
 
 Install `gt_drawing_transmittal_register` with the standard Community `base`, `mail`, `project` and `portal` dependencies. No additional Python packages are needed. This implementation targets the inspected local Odoo 20 `ir.access` security API; it does not use the removed historical `ir.model.access`/`ir.rule` architecture.
 
@@ -18,4 +18,16 @@ Backend list/form/search architecture, actions, domains and security are verifie
 
 Reverification also covers codes supplied through context defaults, explicit empty uploads, boolean coercion in archive requests, overlapping drawing creation/company changes, and project companies recomputed from analytic accounts. Project and discipline ownership changes share transaction fences with drawing creation. Projects with drawing history reject a derived company change; projects without drawings retain native company computation behavior.
 
-Phase 1 excludes transmittals, distribution, public links, portal routes/acknowledgement, redistribution, reports and dashboards. Those later phases must preserve the existing project/company authorization, immutable files and revision history.
+Maintain one Distribution Register entry per exact individual contact and project. Choose all drawings, selected disciplines or selected drawings, with optional effective dates. Shared contacts follow native contact access and company compatibility. Contact selection uses standard authorized contact access; Odoo does not define a project membership field on contacts. The project distribution register explicitly establishes that membership. Archived contacts and archived, future or expired rules are excluded from current requirements. Scope changes never rewrite past issues.
+
+Select published drawings and use **Prepare Transmittal**, or create a draft under Transmittals and add current published revisions. Prepare Recipients rebuilds the eligible audience and drawing assignments according to each recipient's scope. Review and remove draft assignments as needed. Every selected drawing and recipient must retain an assignment before issuance. Contacts without email remain valid for manual distribution; Email Ready indicates a usable email address, without implying delivery.
+
+Use **Confirm Review**, then **Issue Transmittal**. Issuance locks the header, locks drawings in the same order as publication, rechecks revisions, private file integrity, current distribution eligibility and assignment coverage, then allocates a company sequence and freezes snapshots within a savepoint. A stale draft is blocked; Refresh Revisions explicitly changes its selections and requires another review. Issue dates cannot be in the future. Acknowledgement configuration requires a due date at issuance; the due date cannot precede the issue date.
+
+Each company receives a native standard sequence (`TRN/year/00001`); upgrade setup creates only missing sequences without resetting existing counters. Missing or ambiguous active configuration blocks issuance. Final references are unique per company in PostgreSQL. Sequence gaps are possible. Issued numbers are retained after cancellation. Repeated issuance is idempotent; external transaction clients must retry entire transactions on serialization failure.
+
+An assignment represents one exact individual, drawing and revision under one formal transmittal. Issued headers, lines, recipients and assignments cannot be edited, reassigned, extended or deleted through ORM/import/RPC or relational commands. Historical file content is referenced, without copying drawing binaries into transmittals. Ownership, names, email, role, revision metadata and checksums are retained. Referenced records use restrictive deletion; archive controlled masters instead. Native partner merging is blocked only when a participating contact appears in a distribution configuration, because native merge updates foreign keys using SQL.
+
+Managers cancel through a reason-required wizard. Cancellation preserves all issue evidence and does not recall received copies. **Duplicate as Draft** recalculates current revisions and the original audience's current eligibility, reports exclusions in the new draft's audit note and requires review. Standard copy is rejected. Viewer and Project Manager roles read authorized issued history (including subsequently cancelled issues); Controller prepares and issues; Manager additionally cancels. All remain subject to native project and explicit drawing authorization and company isolation.
+
+Phase 2 does not send email, create portal accounts, confirm delivery or process acknowledgements. Portal routes, public links, acknowledgement evidence/reminders, redistribution, reports, dashboards and release packaging remain for later phases. Verification evidence and the acceptance traceability table are in `.test/PHASE_2_REPORT.md`.

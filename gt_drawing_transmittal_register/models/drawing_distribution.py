@@ -134,7 +134,25 @@ class DrawingDistribution(models.Model):
         projects = self.env['project.project'].browse(sorted(project_ids - {None, False}))
         projects._check_drawing_access()
         projects._lock_drawing_ownership()
+        self._lock_scope(vals_list)
         lock_records(self.env['res.partner'].browse(sorted(partner_ids - {None, False})))
+
+    def _lock_scope(self, vals_list):
+        defaults = self.default_get(['drawing_ids', 'discipline_ids']) if not self else {}
+        for name, model in (('drawing_ids', 'gt.drawing.register'), ('discipline_ids', 'gt.drawing.discipline')):
+            ids = set(self.mapped(name).ids)
+            for vals in vals_list:
+                for command in vals.get(name, defaults.get(name, [])) or []:
+                    if command[0] == 6:
+                        ids.update(command[2])
+                    elif command[0] in (1, 2, 3, 4):
+                        ids.add(command[1])
+            records = self.env[model].browse(sorted(ids))
+            records.check_access('read')
+            if name == 'drawing_ids':
+                records._lock()
+            else:
+                records._lock_drawing_ownership()
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -150,6 +168,7 @@ class DrawingDistribution(models.Model):
         self.check_access('write')
         if {'project_id', 'company_id', 'partner_id'} & vals.keys():
             raise AccessError('Distribution ownership and contact are permanent; archive and create another configuration.')
+        self._lock_scope([vals])
         lock_records(self)
         result = super().write(vals)
         for record in self:

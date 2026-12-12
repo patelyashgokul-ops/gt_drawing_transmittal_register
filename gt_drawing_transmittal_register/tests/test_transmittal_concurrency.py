@@ -37,7 +37,7 @@ class TestTransmittalConcurrency(TransactionCase):
                 if code == 'A':
                     revision.action_publish()
                 revisions.append(revision.id)
-            partner = env['res.partner'].create({'name': 'Race recipient'})
+            partner = env['res.partner'].sudo().create({'name': 'Race recipient'})
             env['gt.drawing.distribution'].create({'company_id': company.id, 'project_id': project.id, 'partner_id': partner.id})
             ids = []
             for index in range(count):
@@ -95,7 +95,7 @@ class TestTransmittalConcurrency(TransactionCase):
         self.assertTrue(outcomes[0][0].startswith('TRN/'))
         self.assertEqual(outcomes[0][1], 1)
 
-    def test_t275_publication_issuance(self):
+    def test_t275_concurrent_publication_issuance(self):
         fixture = self.fixture()
         def publish(env):
             env['gt.drawing.revision'].browse(fixture['new']).action_publish()

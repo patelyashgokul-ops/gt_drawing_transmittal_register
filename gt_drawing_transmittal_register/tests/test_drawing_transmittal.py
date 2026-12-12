@@ -27,6 +27,22 @@ class TestDrawingTransmittal(TransmittalCase):
         first, second = self.issue(), self.issue()
         self.assertNotEqual(first.name, second.name)
         self.assertRegex(first.name, r'^TRN/\d{4}/\d{5,}$')
+        with self.assertRaises(IntegrityError), self.cr.savepoint():
+            self.cr.execute('UPDATE gt_drawing_transmittal SET name = %s WHERE id = %s', [first.name, second.id])
+
+    def test_sequence_setup_preserves_counters(self):
+        self.issue()
+        sequence = self.env['ir.sequence'].search([('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', self.a.id)])
+        before = sequence.number_next_actual
+        self.a._ensure_transmittal_sequences()
+        self.assertEqual(sequence.number_next_actual, before)
+        self.assertEqual(self.env['ir.sequence'].search_count([('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', self.a.id)]), 1)
+
+    def test_manual_recipient_without_email(self):
+        self.contact.email = False
+        record = self.issue()
+        self.assertFalse(record.recipient_ids.email_ready)
+        self.assertFalse(record.recipient_ids.email_snapshot)
 
     def test_t217_duplicate_drawing(self):
         record = self.transmittal()
