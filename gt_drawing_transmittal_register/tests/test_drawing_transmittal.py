@@ -226,7 +226,7 @@ class TestDrawingTransmittal(TransmittalCase):
     def test_t262_issue_not_delivery(self):
         record = self.issue()
         self.assertNotIn('delivered', dict(record._fields['state'].selection))
-        self.assertTrue(record.assignment_ids.issued_at)
+        self.assertTrue(all(record.assignment_ids.mapped('issued_at')))
         self.assertFalse(self.env['mail.mail'].search([('model', '=', record._name), ('res_id', '=', record.id)]))
 
     def test_t276_failure_atomicity(self):
