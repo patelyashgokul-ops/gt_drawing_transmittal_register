@@ -85,6 +85,8 @@ class TestRecipientStatus(MatrixCase):
     def test_p4_draft_order_is_not_issue_order(self):
         first_draft = self.transmittal(self.d1)
         second_draft = self.transmittal(self.d1)
+        with self.assertRaises(AccessError):
+            first_draft.assignment_ids.with_context(_internal=True).write({'issue_order': 99})
         now = fields.Datetime.now()
         with patch.object(fields.Datetime, 'now', return_value=now):
             self.issue(second_draft)
@@ -93,6 +95,20 @@ class TestRecipientStatus(MatrixCase):
         self.assertEqual(self.positions().latest_effective_assignment_id, first_draft.assignment_ids)
         self.cancel(first_draft)
         self.assertEqual(self.positions().latest_effective_assignment_id, second_draft.assignment_ids)
+
+    def test_p4_independent_delivery_success_and_withdrawal(self):
+        failed = self.issued(drawings=self.d1)
+        failed.action_send_transmittal()
+        self.transport(failed.delivery_ids.sudo().mail_id, 'connect')
+        independent = self.issued(drawings=self.d1)
+        self.wizard(independent, mode='delivery').action_confirm()
+        self.assertFalse(self.open_items('delivery'))
+        self.assertEqual(self.positions().current_revision_delivery_status, 'manual')
+        self.cancel(independent)
+        self.assertEqual(self.positions().current_revision_delivery_status, 'failed')
+        self.assertEqual(self.open_items('delivery').assignment_id, failed.assignment_ids)
+        self.assertFalse(self.positions().redistribution_required)
+        self.assertEqual(self.positions().latest_delivery_event_id, independent.delivery_ids)
 
     def test_p4_439_442_repeated_issues(self):
         h = self.issue()
