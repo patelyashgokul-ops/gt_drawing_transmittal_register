@@ -1,7 +1,7 @@
 """Build printable tables from authorized records, never from report request data."""
 from collections import Counter
 
-from odoo import api, fields, models
+from odoo import Command, api, fields, models
 from odoo.exceptions import AccessError, ValidationError
 
 from .communication import ASSIGN, CONTROLLER, HEADER, PREFIX, RECIPIENT, today
@@ -150,6 +150,34 @@ class ReportWizard(models.TransientModel):
     available_projects = fields.Many2many('project.project', compute='_options')
     available_contacts = fields.Many2many('res.partner', compute='_options')
 
+    def _check_links(self, vals):
+        # Validate the original IDs before record rules can hide a selected
+        # relation and turn a restricted selection into an empty filter.
+        for key in ('project_ids', 'discipline_ids', 'drawing_ids', 'recipient_ids'):
+            model = self.env[self._fields[key].comodel_name].with_context(active_test=False)
+            for command in vals.get(key) or []:
+                if not isinstance(command, (tuple, list)) or not command:
+                    raise ValidationError('Use the report selection fields.')
+                if command[0] in (Command.CLEAR, Command.UNLINK):
+                    continue
+                if command[0] not in (Command.LINK, Command.SET):
+                    raise AccessError('Select existing records for printing.')
+                ids = command[2] if command[0] == Command.SET else [command[1]]
+                if any(type(i) is not int or not 0 < i <= 2147483647 for i in ids):
+                    raise AccessError('Invalid report selection.')
+                if model.search_count([('id', 'in', ids)]) != len(set(ids)):
+                    raise AccessError('The selection is unavailable.')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            self._check_links(vals)
+        return super().create(vals_list)
+
+    def write(self, vals):
+        self._check_links(vals)
+        return super().write(vals)
+
     @api.depends('company_id', 'project_ids')
     def _options(self):
         for w in self:
@@ -175,7 +203,7 @@ class ReportWizard(models.TransientModel):
         if self.env.context.get('active_ids') and (self.env.context.get('active_model') != WIZARD
                 or self.env.context['active_ids'] != self.ids):
             raise AccessError('Open Print Reports from Drawing Control.')
-        if self.date_from and self.date_to and self.date_from > self.date_to:
+        if self.report_type in ('history', 'ack') and self.date_from and self.date_to and self.date_from > self.date_to:
             raise ValidationError('The end date must be on or after the start date.')
         if self.report_type == 'history':
             self.env[DETAIL].check_access('read')
@@ -196,7 +224,13 @@ class ReportWizard(models.TransientModel):
             domain.append(('id', 'in', self.drawing_ids.ids))
             if model.search_count(domain) != len(self.drawing_ids):
                 raise AccessError('Choose drawings within the authorized scope.')
-        return model.search(domain)
+        drawings = model.search(domain)
+        if self.recipient_ids and self.report_type not in ('register', 'revision'):
+            partners = self.env[STATUS].search([('drawing_id', 'in', drawings.ids),
+                                                ('partner_id', 'in', self.recipient_ids.ids)]).partner_id
+            if self.recipient_ids - partners:
+                raise ValidationError('Choose recipients associated with the selected drawings.')
+        return drawings
 
     def _document(self):
         drawings = self._validate()
@@ -264,7 +298,7 @@ class ReportWizard(models.TransientModel):
         sections = []
         for active, records in statuses.grouped('is_required_recipient').items():
             for group, items in records.grouped(self.group_by).items():
-                title = ('Required' if active else 'Historical') + ' • ' + group.display_name
+                title = ('Required' if active else 'Historical') + ' • ' + (group.display_name or 'Unclassified')
                 rows = [[s.project_id.name, s.drawing_id.drawing_number, s.current_revision_id.revision_code,
                          s.partner_id.name, s.last_issued_revision_id.revision_code,
                          s.latest_effective_issued_revision_id.revision_code, s.latest_acknowledged_revision_id.revision_code,
