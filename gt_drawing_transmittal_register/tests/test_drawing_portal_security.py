@@ -7,6 +7,37 @@ from .common_communication import PortalCase, ROOT
 
 @tagged('post_install', '-at_install', 'drawing_phase3')
 class TestPortalSecurity(PortalCase):
+    def test_same_issue_scope_counters_and_evidence(self):
+        self.distribution(partner_id=self.portal.partner_id.id)
+        h = self.issued()
+        mine = h.assignment_ids.filtered(lambda row: row.partner_id == self.contact)
+        theirs = h.assignment_ids - mine
+        self.login_as()
+
+        def counter():
+            response = self.url_open('/my/counters', json={'jsonrpc': '2.0', 'method': 'call', 'id': 1,
+                'params': {'counters': {'drawing_issue_count': 'service_category'}}})
+            return response.json()['result']['drawing_issue_count']
+
+        self.assertEqual(counter(), 1)
+        self.assertEqual(self.url_open(self.download(theirs[0])).status_code, 404)
+        self.assertEqual(self.post(h, mine | theirs).status_code, 404)
+        self.assertFalse(h.acknowledgement_ids)
+        self.assertEqual(self.post(h, mine[0], single=True, assignment=str(theirs[0].id)).status_code, 404)
+        self.wizard(h, transmittal_recipient_id=mine.transmittal_recipient_id.id,
+                    assignment_ids=[Command.set(mine[0].ids)]).action_confirm()
+        ack = mine[0].acknowledgement_ids
+        file = self.env['ir.attachment'].search([('res_model', '=', ack._name), ('res_id', '=', ack.id),
+                                                ('res_field', '=', 'evidence_file')])
+        self.assertTrue(file)
+        for url in (f'/web/content/{file.id}', f'/web/content/{ack._name}/{ack.id}/evidence_file'):
+            self.assertIn(self.url_open(url).status_code, (403, 404))
+        self.assertIn('Manually recorded acknowledgement', self.url_open(self.detail(h)).text)
+        self.login_as(self.portal)
+        self.assertNotIn('Manually recorded acknowledgement', self.url_open(self.detail(h)).text)
+        self.login_as(self.make_user('unassigned', 'base.group_portal'))
+        self.assertEqual(counter(), 0)
+
     def test_t329_t332_t339_t344_t345_t390_t392_identity(self):
         org = self.env['res.partner'].create({'name': 'One organization', 'is_company': True})
         self.contact.parent_id = org
