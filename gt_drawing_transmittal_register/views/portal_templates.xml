@@ -1,4 +1,11 @@
 <odoo>
+    <template id="drawing_home_progress" inherit_id="portal.portal_my_home">
+        <xpath expr="//div[@id='portal_alert_category']" position="before">
+            <a t-if="drawing_pending" class="btn btn-outline-primary mb-2" href="/my/drawing-transmittals?filterby=pending">
+                Pending drawing acknowledgements (<t t-out="drawing_pending"/>)
+            </a>
+        </xpath>
+    </template>
     <template id="drawing_list" name="My Drawing Transmittals">
         <t t-call="portal.portal_layout">
             <h2>My Drawing Transmittals</h2>
@@ -29,6 +36,7 @@
     <template id="drawing_detail" name="Assigned Drawing Revisions">
         <t t-call="portal.portal_layout">
             <a href="/my/drawing-transmittals">My Drawing Transmittals</a>
+            <div t-if="receipt_saved" role="status" class="alert alert-success">Receipt recorded for the selected revisions.</div>
             <h2 class="mt-3 text-break"><span t-out="h.name"/> • <span t-out="h.subject"/></h2>
             <a class="btn btn-outline-primary mb-3" t-attf-href="/my/drawing-transmittals/#{h.id}/pdf">Download my transmittal PDF</a>
             <div t-if="h.state == 'cancelled'" class="alert alert-danger">Cancelled • History only. Do not use these drawings.</div>

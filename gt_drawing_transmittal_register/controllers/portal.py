@@ -6,7 +6,7 @@ from odoo.fields import Domain
 from odoo.http import request, route
 from odoo.http.stream import content_disposition
 
-from ..models.communication import EVENT, PREFIX, RECIPIENT, progress_domain
+from ..models.communication import ASSIGN, EVENT, PENDING, PREFIX, RECIPIENT, progress_domain
 
 ROOT = '/my/drawing-transmittals'
 FILTERS = {'all': 'All Transmittals', 'pending': 'Acknowledgement Pending', 'full': 'Fully Acknowledged',
@@ -16,8 +16,8 @@ FILTERS = {'all': 'All Transmittals', 'pending': 'Acknowledgement Pending', 'ful
 class DrawingPortal(CustomerPortal):
     def _prepare_portal_layout_values(self):
         values = super()._prepare_portal_layout_values()
-        values['drawing_pending'] = sum(self._recipients(
-            Domain('transmittal_id.state', '=', 'issued')).mapped('pending_count'))
+        values['drawing_pending'] = request.env[ASSIGN].sudo().search_count(
+            Domain(PENDING) & Domain('transmittal_recipient_id', 'any', request.env[RECIPIENT]._portal_domain()))
         return values
 
     def _prepare_portal_counter_values(self, counter):
@@ -61,7 +61,8 @@ class DrawingPortal(CustomerPortal):
         except UserError:
             raise request.not_found()
         return request.render(PREFIX + 'drawing_detail', dict(self._prepare_portal_layout_values(),
-            page_name='drawing_detail', rec=rec, h=rec.transmittal_id))
+            page_name='drawing_detail', rec=rec, h=rec.transmittal_id,
+            receipt_saved=request.session.pop('drawing_receipt', None) == tid))
 
     @route(ROOT + '/<int:tid>/pdf', type='http', auth='user', methods=['GET'])
     def drawing_pdf(self, tid, **kw):
@@ -125,4 +126,5 @@ class DrawingPortal(CustomerPortal):
             rows._acknowledge(rec, comments=comments)
         except UserError:
             raise request.not_found()
+        request.session['drawing_receipt'] = tid
         return request.redirect(f'{ROOT}/{tid}', code=303)
