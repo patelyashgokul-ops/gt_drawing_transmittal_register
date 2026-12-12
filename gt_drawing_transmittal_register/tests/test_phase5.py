@@ -2,10 +2,12 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from odoo import Command
 from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 
 from .common import PREFIX
+from .common_communication import PortalCase
 from .common_matrix import MatrixCase
 from ..models.drawing_reports import TITLES, WIZARD
 
@@ -100,6 +102,47 @@ class TestControlCenter(MatrixCase):
         with self.assertRaises(AccessError):
             self.render('schedule', w, self.viewer)
 
+    def test_p5_filter_boundaries(self):
+        self.d2.with_user(self.manager).action_archive()
+        dashboard = self.model_as(CENTER)
+        data = dashboard.dashboard({})
+        self.assertEqual(data['counts']['archived'], 1)
+        self.assertEqual(data['counts']['registered'], 1)
+        self.assertEqual(dashboard.dashboard({'project': self.p2.id})['coverage'], 'N/A')
+        for name in ('month', 'last', 'quarter', 'year'):
+            self.assertEqual(dashboard.dashboard({'period': name})['counts']['missing'], 1)
+        with self.assertRaises(ValidationError):
+            dashboard.dashboard(dict(period='custom', start='2026-02-01', end='2026-01-01'))
+        wizard = self.model_as(WIZARD)
+        with self.assertRaises(AccessError):
+            wizard.with_user(self.outsider).create(dict(drawing_ids=[Command.set(self.d1.ids)]))
+        with self.assertRaises(AccessError):
+            wizard.create(dict(project_ids=[Command.set(self.pb.ids)])).action_print()
+        with self.assertRaises(AccessError):
+            wizard.create(dict(recipient_ids=[Command.set(self.portal.partner_id.ids)])).action_print()
+        with self.assertRaises(AccessError):
+            wizard.create(dict(project_ids=[Command.set(self.p2.ids)], drawing_ids=[Command.set(self.d1.ids)])).action_print()
+        empty = wizard.create(dict(project_ids=[Command.set(self.p2.ids)]))
+        self.assertIn('0 drawings', self.render('schedule', empty))
+
+    def test_p5_restricted_assignment_snapshot(self):
+        self.dist.write(dict(distribution_scope='drawings', drawing_ids=[Command.set(self.d1.ids)]))
+        self.distribution(partner_id=self.portal.partner_id.id)
+        draft = self.transmittal()
+        mine = draft.recipient_ids.filtered(lambda r: r.partner_id == self.contact)
+        with self.assertRaises(AccessError):
+            self.render('individual', mine, self.client)
+        self.issue(draft)
+        self.next_published()
+        body = self.render('individual', mine, self.client)
+        self.assertIn('A-001', body)
+        self.assertNotIn('B-002', body)
+        self.assertNotIn(self.portal.name, body)
+        with self.assertRaises(AccessError):
+            self.render('individual', draft.recipient_ids - mine, self.client)
+        self.assertFalse(self.env.ref(PREFIX + 'print_individual').attachment_use)
+        self.assertIn('B-002', self.render('formal', draft))
+
     def test_p5_099_118_contracts(self):
         for user in (self.viewer, self.controller, self.manager, self.pm):
             model = self.model_as(WIZARD, user)
@@ -166,4 +209,19 @@ class TestControlCenter(MatrixCase):
                                                        drawing_ids=[(6, 0, drawing.ids)]))
             html = self.render('schedule', report)
             self.assertIn('0 positions' if key == 'gaps' else 'STR-001', html)
+
+
+@tagged('post_install', '-at_install', 'drawing_phase5')
+class TestReportPortal(PortalCase):
+    def test_p5_093_097_portal(self):
+        self.distribution(partner_id=self.portal.partner_id.id)
+        h = self.issued()
+        self.login_as()
+        self.assertIn('Pending drawing acknowledgements', self.url_open('/my/home').text)
+        self.assertIn('Download my transmittal PDF', self.url_open(self.detail(h)).text)
+        self.assertEqual(self.url_open(self.detail(h) + '/pdf?recipient_id=1').status_code, 404)
+        self.post(h, h.assignment_ids.filtered(lambda a: a.partner_id == self.contact)[:1])
+        self.assertIn('Receipt recorded', self.url_open(self.detail(h)).text)
+        self.login_as(self.make_user('other_portal', 'base.group_portal'))
+        self.assertEqual(self.url_open(self.detail(h) + '/pdf').status_code, 404)
 

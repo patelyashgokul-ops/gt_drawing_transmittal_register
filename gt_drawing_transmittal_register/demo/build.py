@@ -26,7 +26,7 @@ def build(env):
 
     output = BytesIO()
     writer = PdfFileWriter()
-    writer.addBlankPage(width=600, height=400)
+    writer.add_blank_page(width=600, height=400)
     writer.write(output)
     pdf = base64.b64encode(output.getvalue()).decode('ascii')
 
@@ -68,4 +68,5 @@ def build(env):
     preview = drawings[2].action_prepare_redistribution()
     env['gt.drawing.redistribute.wizard'].browse(preview['res_id']).action_create_redistribution()
     return project
+
 

@@ -18,12 +18,12 @@
     section h2 { margin-top: 0; }
     .gt-grid, .gt-panels {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(unquote('min(100%, 165px)'), 1fr));
         gap: 12px;
     }
     .gt-panels {
         margin-top: 16px;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(unquote('min(100%, 350px)'), 1fr));
     }
     .gt-tile, .gt-line {
         text-align: left;
@@ -47,3 +47,4 @@
     table { min-width: 560px; }
     td meter { max-width: 80px; vertical-align: middle; }
 }
+
