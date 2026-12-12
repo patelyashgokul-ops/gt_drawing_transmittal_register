@@ -212,8 +212,12 @@ class TestIntegrated(MatrixCase, PortalCase):
         for key in TITLES:
             report = self.model_as(WIZARD).create(dict(report_type=key, company_id=self.a.id,
                                                        drawing_ids=[(6, 0, drawing.ids)]))
-            html = self.render('schedule', report)
+            with patch('odoo.addons.gt_drawing_transmittal_register.models.drawing_reports.today', return_value=future):
+                html = self.render('schedule', report)
             self.assertIn('0 positions' if key == 'gaps' else 'STR-001', html)
+            if key == 'ack':
+                self.assertIn('5 pending • 5 overdue', html)
+                self.assertIn('37.50% complete', html)
         self.outsider.write(dict(company_id=self.b.id, company_ids=[Command.set(self.b.ids)]))
         other = self.env(user=self.outsider.id, context={'allowed_company_ids': self.b.ids})
         self.assertEqual(other[CENTER].dashboard({})['counts']['registered'], 0)
