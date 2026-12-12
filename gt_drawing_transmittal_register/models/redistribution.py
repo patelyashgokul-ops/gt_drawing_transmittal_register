@@ -18,7 +18,7 @@ class Redistribution(models.Model):
     _description = 'Redistribution History'
     _inherit = 'gt.drawing.controlled'
     _order = 'id desc'
-    _origin = models.Constraint('UNIQUE(generated_transmittal_id)', 'A draft has only one origin.')
+    _unique_origin = models.Constraint('UNIQUE(generated_transmittal_id)', 'A draft has only one origin.')
 
     name = fields.Char(required=True)
     prepared_by_id = fields.Many2one('res.users', required=True, ondelete='restrict')
@@ -383,5 +383,6 @@ class RedistributionAssignment(models.Model):
             result = super().unlink()
             self.env[STATUS]._refresh(drawings)
             return result
+
 
 

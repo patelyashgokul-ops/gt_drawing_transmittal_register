@@ -1,0 +1,85 @@
+from datetime import timedelta
+from unittest.mock import patch
+
+from odoo import Command, fields
+from odoo.exceptions import AccessError, ValidationError
+from odoo.tests import tagged
+
+from .common_matrix import MatrixCase
+from ..models.recipient_status import DETAIL, FOLLOW, HISTORY, STATUS, WIZ
+
+
+@tagged('post_install', '-at_install', 'drawing_phase4')
+class TestRecipientStatus(MatrixCase):
+    def test_p4_401_406_420_422_controlled_pointer(self):
+        s = self.positions()
+        self.assertEqual(s.current_revision_id, self.r1)
+        later = self.revision(self.d1, revision_code='001')
+        self.assertEqual(s.current_revision_id, self.r1)
+        with self.assertRaises(ValidationError):
+            later.with_user(self.manager).action_publish()
+        self.assertTrue(s.missing_distribution)
+        self.approved(later)
+        self.assertEqual(s.current_revision_id, self.r1)
+        later.with_user(self.manager).action_publish()
+        self.assertEqual(s.current_revision_id, later)
+        self.assertGreater(s.current_revision_sequence, self.r1.revision_sequence)
+        unpublished = self.positions(self.drawing(drawing_number='DRAFT'))
+        self.assertEqual(unpublished.distribution_status, 'unpublished')
+        self.assertFalse(unpublished.redistribution_required)
+
+    def test_p4_432_438_442_delivery_partial_retry(self):
+        h = self.issued()
+        s = self.positions()
+        h.action_send_transmittal()
+        self.assertEqual(s.current_revision_delivery_status, 'queued')
+        self.transport(h.delivery_ids.sudo().mail_id, 'connect')
+        self.assertTrue(s.delivery_followup_required)
+        self.assertTrue(self.open_items('delivery').activity_id)
+        self.assertEqual(s.distribution_status, 'failed')
+        self.assertFalse(s.redistribution_required)
+        self.assertFalse(self.preview().assignment_count)
+        h.action_retry_failed_delivery()
+        self.assertTrue(s.delivery_followup_required)
+        self.transport(h.recipient_ids.latest_attempt_id.sudo().mail_id)
+        self.assertFalse(s.delivery_followup_required)
+        self.assertEqual(s.current_revision_delivery_status, 'sent')
+        self.assertEqual(s.latest_delivery_revision_id, self.r1)
+        self.assertEqual(len(h.delivery_ids), 2)
+        self.portal_ack(h.assignment_ids.filtered(lambda a: a.drawing_id == self.d1))
+        self.assertTrue(s.current_revision_acknowledged)
+        self.assertEqual(h.acknowledgement_status, 'partial')
+        self.assertTrue(self.positions(self.d2).pending_acknowledgement)
+        self.next_published()
+        self.assertFalse(s.current_revision_acknowledged)
+        self.assertEqual(s.latest_acknowledged_revision_id, self.r1)
+
+    def test_p4_435_unknown_and_mixed_failure(self):
+        h = self.issued()
+        h.action_send_transmittal()
+        h.delivery_ids.sudo().mail_id.unlink()
+        self.assertEqual(self.positions().current_revision_delivery_status, 'unknown')
+        self.assertFalse(self.positions().latest_delivery_revision_id)
+        self.next_published()
+        s = self.positions(self.d2)
+        s.action_refresh_status()
+        self.assertIn('Mixed issue', s.exception_reason)
+        self.wizard(h, mode='delivery').action_confirm()
+        self.assertEqual(s.current_revision_delivery_status, 'manual')
+        self.assertFalse(s.delivery_followup_required)
+
+    def test_p4_439_442_repeated_issues(self):
+        h = self.issue()
+        s = self.positions()
+        self.assertFalse(s.current_revision_acknowledged or s.acknowledgement_required)
+        first = self.issued()
+        self.portal_ack(first.assignment_ids)
+        second = self.issued()
+        self.assertTrue(s.current_revision_acknowledged and s.pending_acknowledgement)
+        self.assertEqual((first.pending_count, second.pending_count), (0, 2))
+        self.cancel(first)
+        self.assertFalse(s.current_revision_acknowledged)
+        self.assertTrue(s.latest_acknowledgement_id)
+        self.assertEqual(s.latest_effective_assignment_id.transmittal_id, second)
+        self.assertTrue(s.current_revision_issued)
+        self.assertFalse(h.acknowledgement_ids)

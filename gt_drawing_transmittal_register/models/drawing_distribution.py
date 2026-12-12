@@ -88,7 +88,6 @@ class DrawingDistribution(models.Model):
 
     @api.model
     def _eligible_domain(self, projects, on_date=None):
-        from .communication import today as business_date
         today = on_date or fields.Date.context_today(self)
         return [('project_id', 'in', projects.ids), ('active', '=', True), ('partner_id.active', '=', True),
                 '|', ('effective_from', '=', False), ('effective_from', '<=', today),
@@ -120,7 +119,6 @@ class DrawingDistribution(models.Model):
     def _allows(self, drawing, on_date=None):
         self.ensure_one()
         from .communication import today as business_date
-        today = on_date or fields.Date.context_today(self)
         today = on_date or business_date(self.company_id)
         return bool(self.project_id.active and self.active and self.partner_id.active and drawing.active and
                     self.project_id == drawing.project_id and self.company_id == drawing.company_id and
@@ -187,4 +185,5 @@ class DrawingDistribution(models.Model):
         self.check_access('unlink')
         lock_records(self)
         return super().unlink()
+
 

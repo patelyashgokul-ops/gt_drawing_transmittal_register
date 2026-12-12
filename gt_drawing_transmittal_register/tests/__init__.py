@@ -15,3 +15,7 @@ from . import test_drawing_acknowledgement
 from . import test_drawing_portal_security
 from . import test_drawing_communication_concurrency
 from . import test_drawing_communication_workflow
+from . import test_drawing_redistribution
+from . import test_recipient_revision_status
+from . import test_outdated_distribution
+from . import test_missing_distribution
