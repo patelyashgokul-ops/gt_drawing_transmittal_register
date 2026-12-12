@@ -23,3 +23,5 @@ from . import test_drawing_followup
 from . import test_redistribution_security
 from . import test_distribution_reconciliation
 from . import test_redistribution_concurrency
+
+from . import test_phase5
