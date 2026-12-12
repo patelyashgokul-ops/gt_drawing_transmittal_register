@@ -100,3 +100,62 @@ class TestRedistribution(MatrixCase):
         with self.assertRaises(ValidationError):
             self.generate(w)
         self.assertFalse(self.positions())
+
+    def test_p4_526_commercial_building(self):
+        self.p1.name = 'Commercial Building Construction'
+        self.dist.active = False
+        drawing = self.drawing(drawing_number='STR-001', name='Structural Foundation')
+        self.published(self.revision(drawing, revision_code='R01'))
+        contacts = self.env['res.partner'].create([dict(name=name, email=f'build{n}@example.test')
+            for n, name in enumerate(['Architect', 'Site Engineer', 'Civil Contractor', 'Structural Consultant', 'New Subcontractor'])])
+        users = [self.account(c) for c in contacts]
+        for c in contacts[:4]:
+            self.distribution(partner_id=c.id)
+        def rows():
+            return self.positions(drawing)
+        def acknowledge(h, i):
+            self.portal_ack(h.assignment_ids.filtered(lambda a: a.partner_id == contacts[i]), users[i])
+        h = self.issued(drawings=drawing)
+        acknowledge(h, 0)
+        acknowledge(h, 1)
+        self.published(self.revision(drawing, revision_code='R02'))
+        self.assertEqual((h.assignment_count, h.acknowledgement_count, drawing.outdated_count,
+                          drawing.required_recipient_count, drawing.redistribution_count), (4, 2, 4, 4, 4))
+        w = self.preview(drawing)
+        w.line_ids.filtered(lambda l: l.partner_id in contacts[1:3]).write({'selected': False})
+        w.write(dict(acknowledgement_required=True, acknowledgement_due_date=self.today))
+        draft = self.generate(w)
+        self.assertEqual((draft.drawing_count, draft.recipient_count, draft.assignment_count, drawing.outdated_count), (1, 2, 2, 4))
+        self.issue(draft)
+        acknowledge(draft, 0)
+        self.assertEqual(rows().filtered('current_revision_acknowledged').partner_id, contacts[0])
+        self.assertEqual(rows().filtered('pending_acknowledgement').partner_id, contacts[3])
+        self.assertEqual(set(rows().filtered('outdated_exposure').partner_id.ids), set(contacts[1:3].ids))
+        self.distribution(partner_id=contacts[4].id)
+        self.assertEqual(drawing.missing_count, 1)
+        pending = self.generate(self.preview(drawing))
+        self.assertEqual(set(pending.assignment_ids.partner_id.ids), {contacts[i].id for i in (1, 2, 4)})
+        consultant = draft.recipient_ids.filtered(lambda r: r.partner_id == contacts[3])
+        draft._queue(consultant)
+        self.transport(consultant.delivery_ids.sudo().mail_id, 'connect')
+        self.assertEqual(rows().filtered('delivery_followup_required').partner_id, contacts[3])
+        with patch('odoo.addons.gt_drawing_transmittal_register.models.recipient_status.today',
+                   return_value=self.today + timedelta(days=1)):
+            for _ in range(2):
+                self.assertFalse(self.env[STATUS]._reconcile_batch(drawing))
+            reminders = rows().followup_ids.filtered(lambda f: f.state == 'open' and f.followup_type == 'overdue')
+            self.assertEqual(len(reminders.activity_id), 3)
+        pending.action_review_revisions()
+        self.published(self.revision(drawing, revision_code='R03'))
+        with self.assertRaises(ValidationError):
+            pending.action_issue()
+        self.assertTrue(pending.line_ids.stale)
+        self.assertFalse(rows().filtered('current_revision_issued'))
+        third = self.issued(drawings=drawing)
+        for i in range(5):
+            acknowledge(third, i)
+        self.assertEqual(len(rows().filtered('current_revision_acknowledged')), 5)
+        self.assertEqual((h.acknowledgement_count, draft.acknowledgement_count), (2, 1))
+        self.assertFalse(rows().filtered('redistribution_required'))
+        self.assertTrue(all(s.historical_exposure for s in rows()))
+

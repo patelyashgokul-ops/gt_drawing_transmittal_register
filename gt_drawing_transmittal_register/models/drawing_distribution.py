@@ -102,6 +102,8 @@ class DrawingDistribution(models.Model):
             return {key: values for company, group in drawings.grouped('company_id').items()
                     for key, values in self._for_drawings(group, today(company)).items()}
         records = self.search(self._eligible_domain(drawings.project_id, on_date)) if drawings else self.browse()
+        records.project_id.fetch(['active'])
+        records.partner_id.fetch(['company_id', 'active'])
         all_project, disciplines, selected = defaultdict(set), defaultdict(set), defaultdict(set)
         for record in records:
             if record.distribution_scope == 'all':
@@ -185,5 +187,6 @@ class DrawingDistribution(models.Model):
         self.check_access('unlink')
         lock_records(self)
         return super().unlink()
+
 
 

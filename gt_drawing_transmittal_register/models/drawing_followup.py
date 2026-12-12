@@ -142,16 +142,17 @@ class Reconciliation(models.Model):
             raise AccessError('Only the internal drawing reconciliation job may run this sweep.')
         store = self.env['ir.config_parameter']
         key = 'gt_drawing_transmittal_register.sweep_cursor'
-        cursor = int(store.get_param(key, '0'))
+        cursor = int(store.get_str(key, '0'))
         model = self.env[DRAWING].with_context(active_test=False)
         drawings = model.search([('id', '>', cursor)], order='id', limit=BATCH + 1)
         batch = drawings[:BATCH]
         failed = self._reconcile_batch(batch)
         more = len(drawings) > BATCH
-        store.set_param(key, str(batch[-1].id if more else 0))
+        store.set_str(key, str(batch[-1].id if more else 0))
         if self.env.context.get('ir_cron_progress_id'):
             self.env['ir.cron']._commit_progress(len(batch) - len(failed), remaining=int(more))
         if failed:
             raise UserError('Drawing reconciliation failed for IDs %s. See server log.' % failed)
         return len(batch)
+
 

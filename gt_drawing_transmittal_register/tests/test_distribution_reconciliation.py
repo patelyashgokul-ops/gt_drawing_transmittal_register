@@ -22,7 +22,7 @@ class TestDistributionReconciliation(MatrixCase):
         param = self.env['ir.config_parameter']
         key = PREFIX + 'sweep_cursor'
         def sweep(day):
-            param.set_param(key, str(self.d1.id - 1))
+            param.set_str(key, str(self.d1.id - 1))
             with patch('odoo.addons.gt_drawing_transmittal_register.models.recipient_status.today', return_value=day):
                 self.assertLessEqual(service._cron_distribution(), 40)
         sweep(tomorrow)
@@ -51,10 +51,11 @@ class TestDistributionReconciliation(MatrixCase):
             if self.d1 in drawings:
                 raise ValidationError('Isolated test failure')
             return original(model, drawings)
-        self.env['ir.config_parameter'].set_param('gt_drawing_transmittal_register.sweep_cursor', str(self.d1.id - 1))
+        self.env['ir.config_parameter'].set_str('gt_drawing_transmittal_register.sweep_cursor', str(self.d1.id - 1))
         with patch.object(type(service), '_refresh', fail_one), self.assertLogs(
                 'odoo.addons.gt_drawing_transmittal_register.models.drawing_followup', level='ERROR') as captured:
             with self.assertRaisesRegex(UserError, str(self.d1.id)):
                 service._cron_distribution()
         self.assertIn('Isolated test failure', str(captured.output))
         self.assertTrue(self.positions(self.d2).missing_distribution)
+

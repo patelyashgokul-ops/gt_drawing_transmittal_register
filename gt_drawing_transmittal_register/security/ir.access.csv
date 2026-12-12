@@ -54,6 +54,7 @@ target_company,Distribution target company,gt.drawing.redistribution.line,,crud,
 target_project,Distribution target project,gt.drawing.redistribution.line,,crud,"[('redistribution_id','access','read'),('drawing_id','access','read')]"
 redistribute_wizard,Preview,gt.drawing.redistribute.wizard,group_document_controller,crud,
 redistribute_company,Preview company,gt.drawing.redistribute.wizard,,crud,"[('company_id','in',company_ids)]"
-redistribute_project,Preview project,gt.drawing.redistribute.wizard,,crud,"[('project_id','access','read'),'|',('project_id.drawing_user_ids','in',[user.id]),('project_id.user_id','=',user.id)]"
+redistribute_project,Preview project,gt.drawing.redistribute.wizard,,crud,"[('create_uid','=',user.id),('project_id','access','read'),'|',('project_id.drawing_user_ids','in',[user.id]),('project_id.user_id','=',user.id)]"
 redistribute_line,Preview target,gt.drawing.redistribute.wizard.line,group_document_controller,crud,
 preview_scope,Preview scope,gt.drawing.redistribute.wizard.line,,crud,"[('wizard_id','access','read'),('drawing_id','access','read')]"
+

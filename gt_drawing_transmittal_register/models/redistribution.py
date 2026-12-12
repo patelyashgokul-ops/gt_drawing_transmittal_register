@@ -172,6 +172,8 @@ class RedistributeWizard(models.TransientModel):
         self.ensure_one()
         require_controller(self.env)
         self.check_access('write')
+        if self.create_uid != self.env.user or self.company_id not in self.env.companies:
+            raise AccessError('Use your own preview in the selected company.')
         self.project_id._check_drawing_access()
         with self.env.cr.savepoint():
             clean = self.with_context({'allowed_company_ids': self.company_id.ids})
@@ -383,6 +385,7 @@ class RedistributionAssignment(models.Model):
             result = super().unlink()
             self.env[STATUS]._refresh(drawings)
             return result
+
 
 
 
