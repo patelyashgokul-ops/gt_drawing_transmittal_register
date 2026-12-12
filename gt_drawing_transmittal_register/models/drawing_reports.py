@@ -357,5 +357,5 @@ class ReportWizard(models.TransientModel):
                          label(a.transmittal_recipient_id, 'email_status') if a else '', label(a, 'acknowledgement_status') if a else ''])
         return [('Original targets', ['Reference', 'Project', 'Prepared by', 'Prepared', 'Recipient', 'Drawing',
                  'Previous', 'Target', 'Reason', 'Issue', 'State', 'Issued', 'Cancellation / release', 'Email', 'Receipt'], rows)], (
-            f'{len(items.redistribution_id)} preparations • {len(items)} targets')
+            f'Preparations {len(items.redistribution_id)} • Targets {len(items)}')
 

@@ -19,7 +19,8 @@ class DrawingRegister(models.Model):
     discipline_id = fields.Many2one('gt.drawing.discipline', ondelete='restrict', check_company=True, domain="[('company_id', '=', company_id)]")
     drawing_type = fields.Selection([('design', 'Design Drawing'), ('shop', 'Shop Drawing'), ('construction', 'Construction Drawing'),
         ('as_built', 'As-Built Drawing'), ('general', 'General Arrangement'), ('other', 'Other')], default='design', required=True)
-    responsible_user_id = fields.Many2one('res.users', default=lambda self: self.env.user, check_company=True, domain="[('share', '=', False), ('company_ids', 'in', company_id)]")
+    responsible_user_id = fields.Many2one('res.users', string='Drawing Owner', default=lambda self: self.env.user,
+        check_company=True, domain="[('share', '=', False), ('company_ids', 'in', company_id)]")
     client_reference = fields.Char()
     description = fields.Text()
     revision_ids = fields.One2many('gt.drawing.revision', 'drawing_id', copy=False)
