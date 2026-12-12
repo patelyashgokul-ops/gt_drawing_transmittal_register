@@ -1,3 +1,4 @@
+from ast import literal_eval
 from datetime import timedelta
 from lxml import etree
 
@@ -82,6 +83,15 @@ class TestDrawingAcknowledgement(CommunicationCase):
                 for kind in ('form', 'list', 'search'):
                     tree = etree.fromstring(obj.get_view(view_type=kind)['arch'])
                     self.assertEqual(tree.tag, kind)
+                    if kind == 'search':
+                        for node in tree.xpath('//filter[@domain]'):
+                            if node.get('name') in {'unsent', 'queued', 'sent', 'failed', 'manual',
+                                                   'portal', 'pending', 'partial', 'full', 'overdue'}:
+                                domain = literal_eval(node.get('domain'))
+                                key = 'id' if model == h._name else 'transmittal_id'
+                                found = obj.search_count([(key, '=', h.id)] + domain)
+                                self.assertEqual(bool(found), node.get('name') in {'queued', 'portal', 'pending', 'partial'},
+                                                 (actor.name, model, node.get('name')))
                     if kind == 'form' and model == h._name:
                         self.assertEqual(bool(tree.xpath("//button[@name='action_send_transmittal']")), actor in (self.manager, self.controller))
                         self.assertEqual(bool(tree.xpath("//button[@name='action_manual_acknowledgement']")), actor == self.manager)
@@ -93,6 +103,10 @@ class TestDrawingAcknowledgement(CommunicationCase):
         self.assertIn('transmittal_recipient_id', wizard.fields_get()['assignment_ids']['domain'])
         form = etree.fromstring(wizard.get_view(view_type='form')['arch'])
         self.assertIn('ack', form.xpath("//field[@name='evidence_file']")[0].get('required'))
+        selection = wizard.new({'transmittal_id': h.id, 'assignment_ids': [(6, 0, h.assignment_ids.ids)]})
+        self.assertTrue(selection.assignment_ids)
+        selection._clear_assignments()
+        self.assertFalse(selection.assignment_ids)
         self.assertEqual(self.p1.with_user(self.outsider).pending_drawing_count, 0)
         with self.assertRaises(AccessError):
             self.p1.with_user(self.outsider).action_pending_drawings()
