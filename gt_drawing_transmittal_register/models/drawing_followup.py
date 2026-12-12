@@ -66,7 +66,8 @@ class DrawingFollowup(models.Model):
             elif item.revision_id != item.drawing_id.current_revision_id:
                 reason = 'Target superseded'
             elif item.followup_type == 'delivery':
-                reason = 'Communication evidence recorded' if item.recipient_status_id.current_revision_issued else 'Issue cancelled'
+                reason = ('Issue cancelled' if item.assignment_id.transmittal_id.state == 'cancelled'
+                          else 'Communication evidence recorded')
             else:
                 reason = 'Current issue recorded' if item.recipient_status_id.current_revision_issued else 'Distribution position changed'
             close[reason].append(item.id)

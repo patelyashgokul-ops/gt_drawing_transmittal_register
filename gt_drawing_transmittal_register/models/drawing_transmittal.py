@@ -209,7 +209,13 @@ class DrawingTransmittal(models.Model):
             self.line_ids._freeze()
             self.recipient_ids._freeze(now)
             from .drawing_transmittal_children import TransmittalChild
-            super(TransmittalChild, self.assignment_ids).write({'issued_at': now})
+            # Odoo timestamps have second precision. Assignment IDs reflect
+            # draft creation order. The ordered drawing locks serialize issues.
+            previous = self.assignment_ids.search([
+                ('drawing_id', 'in', self.line_ids.drawing_id.ids), ('issued_at', '=', now)],
+                order='issue_order desc nulls last', limit=1)
+            super(TransmittalChild, self.assignment_ids).write({
+                'issued_at': now, 'issue_order': (previous.issue_order or 0) + 1})
             super().write({'name': name, 'issued_by_id': self.env.uid, 'issued_at': now, 'state': 'issued'})
             self._message_log(body='Formal transmittal %s issued: %s drawings, %s recipients, %s assignments. Actor %s; timestamp %s. Issuance does not confirm delivery or acknowledgement.' % (
                 name, self.drawing_count, self.recipient_count, self.assignment_count, self.env.uid, now))

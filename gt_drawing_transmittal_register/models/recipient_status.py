@@ -226,7 +226,7 @@ class RecipientStatus(models.Model):
         eligible = self.env[DIST]._for_drawings(drawings, date)
         required = {(d.id, r.partner_id.id): r for d in drawings for r in eligible[d.id]}
         issued, drafts, events = defaultdict(list), defaultdict(list), defaultdict(list)
-        rows = self.env[ASSIGN].search(domain, order='issued_at desc, id desc')
+        rows = self.env[ASSIGN].search(domain, order='issued_at desc, issue_order desc nulls last, id desc')
         for a in rows:
             if a.transmittal_id.state == 'draft':
                 drafts[a.drawing_id.id, a.partner_id.id].append(a)

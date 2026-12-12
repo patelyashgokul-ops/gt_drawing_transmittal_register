@@ -222,10 +222,12 @@ class TransmittalAssignment(models.Model):
     revision_id = fields.Many2one(related='transmittal_line_id.revision_id', store=True, index=True)
     partner_id = fields.Many2one(related='transmittal_recipient_id.partner_id', store=True, index=True)
     issued_at = fields.Datetime(readonly=True)
+    issue_order = fields.Integer(readonly=True, copy=False,
+        help='Formal issue order for overlapping drawings issued in the same second.')
     _pair_unique = models.Constraint('UNIQUE(transmittal_recipient_id, transmittal_line_id)', 'This recipient is already assigned this drawing line.')
 
     def _server_fields(self):
-        return super()._server_fields() | {'drawing_id', 'revision_id', 'partner_id'}
+        return super()._server_fields() | {'drawing_id', 'revision_id', 'partner_id', 'issue_order'}
 
     @api.constrains('transmittal_id', 'transmittal_line_id', 'transmittal_recipient_id')
     def _validate_assignment(self):

@@ -1,6 +1,6 @@
 {
     'name': 'Drawing Transmittal Register',
-    'version': '20.0.4.0.0',
+    'version': '20.0.4.0.1',
     'summary': 'Controlled drawing revisions, distribution and formal transmittals',
     'author': 'Golok Technology',
     'maintainer': 'Golok Technology',

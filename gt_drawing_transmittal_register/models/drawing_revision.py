@@ -234,7 +234,16 @@ class DrawingRevision(models.Model):
         with self.env.cr.savepoint():
             drawing = self.drawing_id
             drawing.project_id._lock_drawing_ownership()
-            drawing._lock()
+            # A failed email may include other drawings for this same contact.
+            # Supersession changes their retry guidance as well. Lock the union
+            # in one ordered pass before changing the published pointer.
+            affected = self.env['gt.drawing.followup'].sudo().search([
+                ('project_id', '=', drawing.project_id.id), ('state', '=', 'open'),
+                ('followup_type', '=', 'delivery'),
+                ('assignment_id.transmittal_recipient_id.assignment_ids.drawing_id', '=', drawing.id),
+            ]).drawing_id
+            scope = drawing | affected
+            scope._lock()
             self.invalidate_recordset()
             self.project_id._check_drawing_access()
             if self.state == 'published' and drawing.current_revision_id == self:
@@ -255,7 +264,7 @@ class DrawingRevision(models.Model):
             # Parent write deliberately bypasses only this module's protected-field guard.
             from .drawing_register import DrawingRegister
             super(DrawingRegister, drawing).write({'current_revision_id': self.id})
-            self.env['gt.drawing.recipient.status']._refresh(drawing)
+            self.env['gt.drawing.recipient.status']._refresh(scope)
             self._message_log(body='Revision published.')
         return True
 
