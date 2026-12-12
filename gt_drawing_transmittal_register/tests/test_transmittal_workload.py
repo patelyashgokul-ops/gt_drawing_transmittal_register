@@ -137,6 +137,17 @@ class TestTransmittalWorkload(TransmittalCase):
         self.env.invalidate_all()
         measure('coverage_10000_assignments', lambda: matrix._refresh(drawings[::40]), 1200)
         scope = [('project_id', 'in', projects.ids)]
+        # These fixtures never commit, so autovacuum cannot collect statistics
+        # on the imported rows. Keep both plans for diagnosing skew and joins.
+        self.env.flush_all()
+        def count_plan():
+            query = matrix._search(scope + [('missing_distribution', '=', True)])
+            self.cr.execute(SQL('EXPLAIN %s', query.select(SQL('COUNT(*)'))))
+            return [row[0] for row in self.cr.fetchall()]
+        report['before_analyze'] = count_plan()
+        self.cr.execute('ANALYZE gt_drawing_recipient_status, gt_drawing_register, '
+                        'gt_drawing_project_user_rel, project_project, gt_drawing_transmittal_assignment')
+        report['after_analyze'] = count_plan()
         self.assertEqual(matrix.search_count(scope), 10000)
         report['fixture'].update(statuses=10000, acknowledgements=len(receipts), delivery_events=len(events))
         self.assertEqual(matrix.search_count(scope + [('current_revision_acknowledged', '=', True)]), 250)

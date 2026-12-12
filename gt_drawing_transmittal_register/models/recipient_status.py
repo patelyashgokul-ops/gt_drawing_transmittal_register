@@ -104,6 +104,8 @@ class RecipientStatus(models.Model):
     _order = 'project_id, drawing_id, partner_id'
     _identity = models.Constraint('UNIQUE(company_id, drawing_id, partner_id)', 'Duplicate recipient position.')
     _gap = models.Index('(project_id, drawing_id) WHERE redistribution_required')
+    _missing_lookup = models.Index('(company_id, project_id, drawing_id) WHERE missing_distribution')
+    _outdated_lookup = models.Index('(company_id, project_id, drawing_id) WHERE outdated_exposure')
 
     drawing_id = fields.Many2one(DRAWING, index=True, required=True, ondelete='cascade')
     drawing_title = fields.Char(related='drawing_id.name')
