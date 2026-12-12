@@ -1,4 +1,16 @@
-# Drawing Transmittal Register — Phase 4
+# Drawing Transmittal Register
+
+## First issue
+
+1. Put this directory on the Odoo 20 Community addons path. Restart Odoo, update the Apps list and install **Drawing Transmittal Register**. Use a staging database to test upgrades with a matching filestore. Uninstalling can destroy business history.
+2. Choose a company and a project. Give a controller and a drawing manager access as described below. Configure a discipline and add one individual contact to the Distribution Register for the project.
+3. Register a drawing, create R01 and submit its file. Ask the manager to approve and publish. Check that the recipient matrix shows one missing position.
+4. Prepare the transmittal, set a receipt deadline if required, prepare recipients and check the assignment. Confirm review and issue. Verify that the position is covered and the receipt is still pending.
+5. Check the address and portal account before queuing mail. Have the recipient acknowledge the assigned revision. Publish R02 and review the outdated position before preparing a replacement.
+
+See [Troubleshooting and support](docs/troubleshooting.md) and [Release notes](docs/release_notes.md).
+
+## Setup and revision control
 
 Odoo 20 Community drawing register, controlled revision lifecycle, distribution register and formal transmittals. Published by Golok Technology, OPL-1; USD 119. Support: patelyash.gokul@gmail.com.
 
@@ -14,9 +26,7 @@ Files use Odoo's private attachment-backed Binary field. PDF, DWG, DXF, PNG and 
 
 All revision attachment changes must originate from the controlled draft binary field. An in-process object identity capability distinguishes those ORM storage operations; a boolean, string, RPC context or default cannot forge it. Direct attachment creation, replacement, deletion, reassignment, public exposure and access-token generation are blocked. The generic binary download resolver rechecks revision access before core token shortcuts. Viewers can read published/superseded revisions only; controllers and managers can read all authorized revision history. Unrelated attachments retain standard behavior. Database administrators and trusted Python code that deliberately bypasses ORM overrides are outside these application guarantees.
 
-Backend list/form/search architecture, actions, domains and security are verified through ORM tests. Visual browser, CSS and responsive rendering are not checked. No Computer Use is used. Temporary commands, logs, environment evidence, static checks and the acceptance report are in `.test/`; permanent Odoo tests are in `tests/`. The concurrency test commits independent fixtures only in a dedicated `gt_dtr_p1_*` database and skips elsewhere. Do not run destructive validation against customer databases.
-
-Reverification also covers codes supplied through context defaults, explicit empty uploads, boolean coercion in archive requests, overlapping drawing creation/company changes, and project companies recomputed from analytic accounts. Project and discipline ownership changes share transaction fences with drawing creation. Projects with drawing history reject a derived company change; projects without drawings retain native company computation behavior.
+## Distribution and formal issue
 
 Maintain one Distribution Register entry per exact individual contact and project. Choose all drawings, selected disciplines or selected drawings, with optional effective dates. Shared contacts follow native contact access and company compatibility. Contact selection uses standard authorized contact access; Odoo does not define a project membership field on contacts. The project distribution register explicitly establishes that membership. Archived contacts and archived, future or expired rules are excluded from current requirements. Scope changes never rewrite past issues.
 

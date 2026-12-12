@@ -72,6 +72,28 @@ class TestTransmittalConcurrency(TransactionCase):
         with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
             return list(pool.map(run, jobs))
 
+    def test_p6_duplicate_drawing_and_revision(self):
+        fixture = self.fixture()
+
+        def drawing(env):
+            register = env['gt.drawing.register']
+            project = register.browse(fixture['drawing']).project_id
+            return register.create(dict(name='Foundation', drawing_number='TWIN',
+                                        project_id=project.id, company_id=fixture['company'])).id
+
+        def revision(env):
+            return env['gt.drawing.revision'].create(dict(
+                drawing_id=fixture['drawing'], revision_code='TWIN')).id
+
+        for job in (drawing, revision):
+            results = self.race(fixture, [job, job])
+            self.assertEqual(sum(isinstance(r, int) for r in results), 1, results)
+            self.assertTrue({'UniqueViolation', 'ValidationError'} & set(results), results)
+        with self.env.registry.cursor() as cr:
+            env = api.Environment(cr, fixture['uid'], {'allowed_company_ids': [fixture['company']]})
+            self.assertEqual(env['gt.drawing.register'].search_count([('drawing_number', '=', 'TWIN')]), 1)
+            self.assertEqual(env['gt.drawing.revision'].search_count([('revision_code', '=', 'TWIN')]), 1)
+
     def test_t273_concurrent_numbering(self):
         fixture = self.fixture(2)
         def issue(record_id):
