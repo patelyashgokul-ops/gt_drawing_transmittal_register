@@ -1,5 +1,6 @@
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
+from collections import defaultdict
 
 PREFIX = 'gt_drawing_transmittal_register.'
 ROLES = [(key, label) for key, label in (
@@ -97,7 +98,19 @@ class DrawingDistribution(models.Model):
         """The single required-recipient calculation, reused by every workflow."""
         drawings.check_access('read')
         records = self.search(self._eligible_domain(drawings.project_id, on_date)) if drawings else self.browse()
-        return {d.id: records.filtered(lambda r: r._allows(d, on_date)) for d in drawings}
+        all_project, disciplines, selected = defaultdict(set), defaultdict(set), defaultdict(set)
+        for record in records:
+            if record.distribution_scope == 'all':
+                all_project[record.project_id.id].add(record.id)
+            elif record.distribution_scope == 'disciplines':
+                for discipline in record.discipline_ids:
+                    disciplines[(record.project_id.id, discipline.id)].add(record.id)
+            else:
+                for drawing in record.drawing_ids:
+                    selected[drawing.id].add(record.id)
+        return {drawing.id: self.browse(sorted(all_project[drawing.project_id.id] |
+                disciplines[(drawing.project_id.id, drawing.discipline_id.id)] | selected[drawing.id]
+            )).filtered(lambda r: r._allows(drawing, on_date)) for drawing in drawings}
 
     def _allows(self, drawing, on_date=None):
         self.ensure_one()

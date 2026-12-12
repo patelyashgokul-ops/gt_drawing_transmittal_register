@@ -94,9 +94,9 @@ class TransmittalLine(models.Model):
 
     @api.constrains('drawing_id', 'revision_id', 'transmittal_id')
     def _validate_current(self):
+        self.drawing_id.check_access('read')
+        self.revision_id.check_access('read')
         for line in self:
-            line.drawing_id.check_access('read')
-            line.revision_id.check_access('read')
             if line.drawing_id.project_id != line.project_id or line.drawing_id.company_id != line.company_id or line.revision_id.drawing_id != line.drawing_id:
                 raise ValidationError('The revision must belong to this drawing, project and company.')
             if line.transmittal_id.state == 'draft' and (not line.drawing_id.active or line.revision_id.state != 'published' or line.revision_id != line.drawing_id.current_revision_id):
@@ -185,9 +185,9 @@ class TransmittalRecipient(models.Model):
 
     @api.constrains('distribution_id', 'partner_id', 'transmittal_id')
     def _validate_recipient(self):
+        self.distribution_id.check_access('read')
         for recipient in self:
             distribution = recipient.distribution_id
-            distribution.check_access('read')
             if distribution.partner_id != recipient.partner_id or distribution.project_id != recipient.project_id or distribution.company_id != recipient.company_id:
                 raise ValidationError('Recipient must be the exact distribution contact for this company and project.')
             if recipient.transmittal_id.state == 'draft' and not any(distribution._allows(line.drawing_id) for line in recipient.transmittal_id.line_ids):
@@ -228,10 +228,10 @@ class TransmittalAssignment(models.Model):
 
     @api.constrains('transmittal_id', 'transmittal_line_id', 'transmittal_recipient_id')
     def _validate_assignment(self):
+        self.transmittal_line_id.check_access('read')
+        self.transmittal_recipient_id.check_access('read')
         for assignment in self:
             line, recipient = assignment.transmittal_line_id, assignment.transmittal_recipient_id
-            line.check_access('read')
-            recipient.check_access('read')
             if line.transmittal_id != assignment.transmittal_id or recipient.transmittal_id != assignment.transmittal_id:
                 raise ValidationError('Assignments must use a line and recipient from the same transmittal.')
             if line.company_id != assignment.company_id or recipient.company_id != assignment.company_id or line.project_id != assignment.project_id or recipient.project_id != assignment.project_id:

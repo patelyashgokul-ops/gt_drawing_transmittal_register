@@ -82,8 +82,10 @@ class TestTransmittalSecurity(TransmittalCase):
         wizard = self.model_as('gt.drawing.prepare.transmittal.wizard', self.outsider)
         with self.assertRaises(AccessError):
             wizard.with_context(active_model=self.d1._name, active_ids=self.d1.ids).default_get(['drawing_ids', 'project_id', 'company_id'])
-        wizard = wizard.create({'project_id': self.p1.id, 'company_id': self.a.id,
-            'subject': 'Forged wizard', 'drawing_ids': [Command.set(self.d1.ids)]})
+        with self.assertRaises(AccessError), self.cr.savepoint():
+            wizard.create({'project_id': self.p1.id, 'company_id': self.a.id,
+                'subject': 'Forged wizard', 'drawing_ids': [Command.set(self.d1.ids)]})
+        wizard = wizard.create({'project_id': self.p1.id, 'company_id': self.a.id, 'subject': 'Forged empty wizard'})
         with self.assertRaises(AccessError), self.cr.savepoint():
             wizard.action_prepare()
 
