@@ -180,7 +180,9 @@ class TestTransmittalWorkload(TransmittalCase):
         self.assertIn('200 positions', result['summary'])
 
         report['result'] = 'PASS'
-        (Path(__file__).resolve().parents[1] / '.test/p5_workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+        evidence = Path(__file__).resolve().parents[1] / '.test/release'
+        if evidence.is_dir():
+            (evidence / 'workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
 
 
 

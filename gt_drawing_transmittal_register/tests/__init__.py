@@ -25,3 +25,4 @@ from . import test_distribution_reconciliation
 from . import test_redistribution_concurrency
 
 from . import test_phase5
+from . import test_release
