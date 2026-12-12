@@ -1,0 +1,131 @@
+<odoo>
+    <record id="action_control_center" model="ir.actions.client">
+        <field name="name">Drawing Control Center</field>
+        <field name="tag">gt_drawing.center</field>
+    </record>
+    <menuitem id="menu_center" name="Dashboard" parent="menu_drawing_root" action="action_control_center" sequence="1"/>
+    <record id="project_center" model="ir.ui.view">
+        <field name="name">project.project.drawing.center</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="object" class="oe_stat_button" name="action_control_center" string="Drawing Dashboard"
+                    icon="fa-bar-chart" groups="gt_drawing_transmittal_register.group_drawing_viewer"/>
+                <button type="object" class="oe_stat_button" name="action_project_revisions" string="Drawing Revisions"
+                    icon="fa-history" groups="gt_drawing_transmittal_register.group_drawing_viewer"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="drawing_landscape" model="report.paperformat">
+        <field name="name">Drawing Control • Landscape</field>
+        <field name="format">A3</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">14</field><field name="margin_bottom">19</field>
+        <field name="margin_left">12</field><field name="margin_right">12</field>
+        <field name="dpi">90</field>
+    </record>
+    <template id="drawing_document">
+        <t t-call="web.html_container">
+            <div class="article">
+                <div class="page" style="color:#14243a;font-size:15px;word-wrap:break-word">
+                    <img t-if="logo" t-att-src="image_data_uri(logo)" style="float:right;max-width:220px;max-height:78px" alt="Company logo"/>
+                    <strong style="font-size:21px" t-out="brand"/>
+                    <div style="white-space:pre-line" t-out="address"/>
+                    <h2 style="clear:both;border-bottom:3px solid #0d9488;padding:12px 0">
+                        <span t-out="title"/> <span t-out="reference"/>
+                    </h2>
+                    <p><b t-out="scope"/> • Generated <span t-out="generated"/> UTC</p>
+                    <p t-if="not sections">No records match these filters.</p>
+                    <t t-foreach="sections" t-as="section">
+                        <h4 style="page-break-after:avoid;margin-top:20px" t-out="section[0]"/>
+                        <p t-if="not section[2]">No matching entries.</p>
+                        <table t-else="" style="border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px">
+                            <thead style="display:table-header-group"><tr>
+                                <th t-foreach="section[1]" t-as="heading" style="padding:7px;background:#14243a;color:white;text-align:left" t-out="heading"/>
+                            </tr></thead>
+                            <tbody><tr t-foreach="section[2]" t-as="row" style="page-break-inside:avoid">
+                                <td t-foreach="row" t-as="cell" t-attf-style="padding:7px;vertical-align:top;word-wrap:break-word;border-bottom:1px solid #c8d5df;background:#{'#f1f6fa' if row_index % 2 else 'white'}" t-out="cell if cell is not False else '—'"/>
+                            </tr></tbody>
+                        </table>
+                    </t>
+                    <p style="border-left:4px solid #0d9488;padding:12px;margin-top:16px;white-space:pre-wrap" t-out="summary"/>
+                </div>
+            </div>
+            <div class="footer" style="border-top:1px solid #64748b;font-size:13px">
+                <span style="float:right">Page <span class="page"/> / <span class="topage"/></span>
+                <span t-out="brand"/> • <span t-out="reference or title"/> <span t-out="footer"/>
+            </div>
+        </t>
+    </template>
+    <template id="formal"><t t-call="gt_drawing_transmittal_register.drawing_document"/></template>
+    <record id="print_formal" model="ir.actions.report">
+        <field name="name">Drawing Transmittal</field>
+        <field name="model">gt.drawing.transmittal</field>
+        <field name="report_name">gt_drawing_transmittal_register.formal</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="paperformat_id" ref="drawing_landscape"/>
+        <field name="binding_model_id" ref="model_gt_drawing_transmittal"/>
+    </record>
+    <template id="individual"><t t-call="gt_drawing_transmittal_register.drawing_document"/></template>
+    <record id="print_individual" model="ir.actions.report">
+        <field name="name">Recipient Transmittal</field>
+        <field name="model">gt.drawing.transmittal.recipient</field>
+        <field name="report_name">gt_drawing_transmittal_register.individual</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="paperformat_id" ref="drawing_landscape"/>
+        <field name="binding_model_id" ref="model_gt_drawing_transmittal_recipient"/>
+    </record>
+    <template id="schedule"><t t-call="gt_drawing_transmittal_register.drawing_document"/></template>
+    <record id="print_schedule" model="ir.actions.report">
+        <field name="name">Drawing Control Report</field>
+        <field name="model">gt.drawing.report.wizard</field>
+        <field name="report_name">gt_drawing_transmittal_register.schedule</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="paperformat_id" ref="drawing_landscape"/>
+        
+    </record>
+    <record id="report_wizard_form" model="ir.ui.view">
+        <field name="name">gt.drawing.report.wizard.form</field>
+        <field name="model">gt.drawing.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Print Drawing Reports">
+                <group>
+                    <group>
+                        <field name="report_type"/>
+                        <field name="company_id" domain="[('id','in',context.get('allowed_company_ids', []))]" options="{'no_create':True}"/>
+                        <field name="available_projects" invisible="1"/>
+                        <field name="available_contacts" invisible="1"/>
+                        <field name="project_ids" widget="many2many_tags" domain="[('id','in',available_projects)]" options="{'no_create':True}"/>
+                        <field name="discipline_ids" widget="many2many_tags" domain="[('company_id','=',company_id)]" options="{'no_create':True}"/>
+                        <field name="drawing_ids" widget="many2many_tags" domain="[('project_id','in',project_ids or available_projects)] + ([('discipline_id','in',discipline_ids)] if discipline_ids else [])" options="{'no_create':True}"/>
+                        <field name="drawing_type" invisible="report_type != 'register'"/>
+                        <field name="responsible_user_id" string="Drawing Owner"/>
+                        <field name="include_archived"/>
+                    </group>
+                    <group>
+                        <field name="recipient_ids" widget="many2many_tags" domain="[('id','in',available_contacts)]" invisible="report_type in ('register','revision')" options="{'no_create':True}"/>
+                        <field name="group_by" invisible="report_type != 'matrix'"/>
+                        <field name="distribution_status" invisible="report_type not in ('matrix','gaps')"/>
+                        <field name="acknowledgement_status" invisible="report_type != 'ack'"/>
+                        <field name="date_from" invisible="report_type not in ('ack','history')"/>
+                        <field name="date_to" invisible="report_type not in ('ack','history')"/>
+                        <field name="include_cancelled" invisible="report_type not in ('ack','history')"/>
+                        <span invisible="report_type != 'ack'">Dates filter the original issue date.</span>
+                        <span invisible="report_type != 'history'">Dates filter preparation time in UTC. Controller access required.</span>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print" type="object" string="Print PDF" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_reports" model="ir.actions.act_window">
+        <field name="name">Print Drawing Reports</field><field name="res_model">gt.drawing.report.wizard</field>
+        <field name="view_mode">form</field><field name="target">new</field>
+    </record>
+    <menuitem id="menu_reporting" name="Reporting" parent="menu_drawing_root" sequence="80"/>
+    <menuitem id="menu_print" name="Print Reports" parent="menu_reporting" action="action_reports"/>
+</odoo>

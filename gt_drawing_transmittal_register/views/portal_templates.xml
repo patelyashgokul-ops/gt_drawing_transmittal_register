@@ -2,6 +2,7 @@
     <template id="drawing_list" name="My Drawing Transmittals">
         <t t-call="portal.portal_layout">
             <h2>My Drawing Transmittals</h2>
+            <p>Pending acknowledgements across all issues <strong t-out="drawing_pending"/></p>
             <nav class="nav nav-pills mb-3" aria-label="Filter transmittals">
                 <a t-foreach="filters" t-as="key" t-attf-class="nav-link #{'active' if key == filterby else ''}"
                    t-att-href="'/my/drawing-transmittals?filterby=' + key" t-out="filters[key]"/>
@@ -28,7 +29,8 @@
     <template id="drawing_detail" name="Assigned Drawing Revisions">
         <t t-call="portal.portal_layout">
             <a href="/my/drawing-transmittals">My Drawing Transmittals</a>
-            <h2 class="mt-3"><span t-out="h.name"/> • <span t-out="h.subject"/></h2>
+            <h2 class="mt-3 text-break"><span t-out="h.name"/> • <span t-out="h.subject"/></h2>
+            <a class="btn btn-outline-primary mb-3" t-attf-href="/my/drawing-transmittals/#{h.id}/pdf">Download my transmittal PDF</a>
             <div t-if="h.state == 'cancelled'" class="alert alert-danger">Cancelled • History only. Do not use these drawings.</div>
             <p><strong t-out="h.company_id.name"/> • <span t-out="h.project_id.name"/> • <span t-out="rec.purpose_label"/>
                 • Issued <span t-field="h.issue_date"/> to <span t-out="rec.recipient_name_snapshot"/></p>
@@ -42,7 +44,7 @@
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <article class="card mb-3" t-foreach="rec.assignment_ids" t-as="a">
                     <t t-set="line" t-value="a.transmittal_line_id"/>
-                    <div class="card-body">
+                    <div class="card-body text-break">
                         <h5><span t-out="a.drawing_number"/> • <span t-out="line.drawing_title_snapshot"/> • Revision <span t-out="a.revision_code"/></h5>
                         <p><span t-field="line.revision_date_snapshot"/> • <span t-out="line.file_name_snapshot"/> (<span t-out="line.file_size_snapshot"/> bytes)</p>
                         <div t-if="a.historical_revision" class="alert alert-warning">This drawing revision has been superseded. Please contact the document controller if you have not received the latest issue. Acknowledgement does not authorize its continued use.</div>

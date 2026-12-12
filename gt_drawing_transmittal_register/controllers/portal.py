@@ -14,6 +14,12 @@ FILTERS = {'all': 'All Transmittals', 'pending': 'Acknowledgement Pending', 'ful
 
 
 class DrawingPortal(CustomerPortal):
+    def _prepare_portal_layout_values(self):
+        values = super()._prepare_portal_layout_values()
+        values['drawing_pending'] = sum(self._recipients(
+            Domain('transmittal_id.state', '=', 'issued')).mapped('pending_count'))
+        return values
+
     def _prepare_portal_counter_values(self, counter):
         if counter == 'drawing_issue_count':
             return RECIPIENT, request.env[RECIPIENT]._portal_domain(), 'sudo'
@@ -56,6 +62,21 @@ class DrawingPortal(CustomerPortal):
             raise request.not_found()
         return request.render(PREFIX + 'drawing_detail', dict(self._prepare_portal_layout_values(),
             page_name='drawing_detail', rec=rec, h=rec.transmittal_id))
+
+    @route(ROOT + '/<int:tid>/pdf', type='http', auth='user', methods=['GET'])
+    def drawing_pdf(self, tid, **kw):
+        rec = self._recipient(tid)
+        if kw or request.httprequest.args or not rec:
+            raise request.not_found()
+        try:
+            pdf, kind = request.env['ir.actions.report']._render_qweb_pdf(PREFIX + 'individual', rec.ids)
+        except UserError:
+            raise request.not_found()
+        if kind != 'pdf':
+            raise request.not_found()
+        return request.make_response(pdf, headers=[
+            ('Content-Type', 'application/pdf'), ('Cache-Control', 'private, no-store'),
+            ('Content-Disposition', content_disposition('Transmittal.pdf'))])
 
     @route(ROOT + '/<int:tid>/<int:aid>/download', type='http', auth='user', methods=['GET'])
     def drawing_download(self, tid, aid, **kw):

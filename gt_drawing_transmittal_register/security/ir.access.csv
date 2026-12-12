@@ -58,3 +58,5 @@ redistribute_project,Preview project,gt.drawing.redistribute.wizard,,crud,"[('cr
 redistribute_line,Preview target,gt.drawing.redistribute.wizard.line,group_document_controller,crud,
 preview_scope,Preview scope,gt.drawing.redistribute.wizard.line,,crud,"[('wizard_id','access','read'),('drawing_id','access','read')]"
 
+drawing_report,Print drawing schedules,gt.drawing.report.wizard,group_drawing_viewer,crud,
+drawing_report_company,Report company,gt.drawing.report.wizard,,crud,"[('company_id','in',company_ids)]"

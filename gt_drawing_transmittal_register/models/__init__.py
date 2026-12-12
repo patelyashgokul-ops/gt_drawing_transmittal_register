@@ -15,3 +15,5 @@ from . import recipient_status
 from . import drawing_followup
 from . import redistribution
 from . import distribution_control
+
+from . import drawing_dashboard, drawing_reports

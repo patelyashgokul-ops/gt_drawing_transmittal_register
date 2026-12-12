@@ -213,3 +213,11 @@ class Project(models.Model):
         self.env[DRAWING].check_access('read')
         return dict(type='ir.actions.client', tag='gt_drawing.center', name='Drawing Control Center',
                     params=dict(project=self.id, company=self.company_id.id))
+
+    def action_project_revisions(self):
+        self.ensure_one()
+        self._check_drawing_access()
+        self.env[REVISION].check_access('read')
+        return dict(type='ir.actions.act_window', name='Drawing Revisions', res_model=REVISION,
+                    views=[(False, 'list'), (False, 'form')], domain=[('project_id', '=', self.id)],
+                    context=dict(default_project_id=self.id, default_company_id=self.company_id.id))
