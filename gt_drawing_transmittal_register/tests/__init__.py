@@ -2,3 +2,8 @@ from . import test_drawing_register
 from . import test_drawing_revision
 from . import test_drawing_security
 from . import test_drawing_concurrency
+from . import test_drawing_distribution
+from . import test_drawing_transmittal
+from . import test_drawing_assignment
+from . import test_transmittal_security
+from . import test_transmittal_concurrency
