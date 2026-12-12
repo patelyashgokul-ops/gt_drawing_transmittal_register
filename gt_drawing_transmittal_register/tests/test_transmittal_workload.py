@@ -97,6 +97,66 @@ class TestTransmittalWorkload(TransmittalCase):
         measure('generate_400_scoped_assignments', draft.action_prepare_recipients, 3000)
         self.assertEqual(draft.assignment_count, 400)
         self.assertEqual(draft.recipient_count, 10)
+        # P4-525. Scale fixtures are synthetic. Reconcile a real 40-drawing batch,
+        # including all 200 issued assignments for one project, through the ORM.
+        from odoo import fields
+        from ..models.recipient_status import STATUS, FOLLOW, WIZ
+        from .common import PDF
+        from .common_communication import WIZ as COMM
+        today = fields.Date.today()
+        sample = self.issue(self.transmittal(self.d1, acknowledgement_required=True, acknowledgement_due_date=today))
+        for mode in ('ack', 'delivery'):
+            self.model_as(COMM, self.manager).create(dict(mode=mode, transmittal_id=sample.id,
+                transmittal_recipient_id=sample.recipient_ids.id, assignment_ids=[Command.set(sample.assignment_ids.ids)],
+                acknowledgement_date=today, delivery_date=today, delivery_method='handover',
+                evidence_file=PDF, evidence_file_name='sample.pdf')).action_confirm()
+        self.env.flush_all()
+        self.cr.execute('UPDATE gt_drawing_transmittal SET acknowledgement_required=true, acknowledgement_due_date=%s WHERE id IN %s',
+                        [today, tuple(headers.ids)])
+        def references(i):
+            return dict(project_id=projects[i // 200].id, transmittal_id=headers[i // 10].id,
+                        transmittal_recipient_id=recipients[i].id, partner_id=partners[(i // 200) * 10 + i % 10].id)
+        receipts = self.clone_rows(sample.acknowledgement_ids, [dict(references(i), assignment_id=assignments[i].id,
+            drawing_id=drawings[(i // 200) * 40].id, revision_id=revisions[(i // 200) * 120 + 2].id)
+            for i in range(0, 10000, 2)])
+        events = self.clone_rows(sample.delivery_ids, [references(i) for i in range(0, 10000, 5)])
+        self.cr.execute('INSERT INTO gt_delivery_assignment_rel (event_id,assignment_id) SELECT * FROM unnest(%s::int[], %s::int[])',
+                        [events.ids, assignments[::5].ids])
+        # Clone uncovered positions on 19 drawings per project and rebuild the
+        # 50 high-history drawings from authoritative assignments below.
+        matrix = self.model_as(STATUS)
+        template_status = matrix.search([('drawing_id', '=', self.d2.id)])
+        clones = self.clone_rows(template_status, [dict(project_id=projects[g].id, drawing_id=drawings[g*40+n].id,
+            partner_id=partners[g*10+p].id, distribution_id=configurations[g*10+p].id,
+            current_revision_id=revisions[(g*40+n)*3+2].id, last_issued_assignment_id=None,
+            latest_effective_assignment_id=None, latest_acknowledgement_id=None, latest_delivery_event_id=None,
+            latest_delivery_revision_id=None, current_revision_issued=False, current_revision_acknowledged=False,
+            distribution_status='missing', missing_distribution=True, redistribution_required=True,
+            current_revision_delivery_status=None, discipline_id=None, exception_reason='Not Distributed')
+            for g in range(50) for n in range(1, 20) for p in range(10)])
+        self.env.invalidate_all()
+        measure('coverage_10000_assignments', lambda: matrix._refresh(drawings[::40]), 1200)
+        scope = [('project_id', 'in', projects.ids)]
+        self.assertEqual(matrix.search_count(scope), 10000)
+        report['fixture'].update(statuses=10000, acknowledgements=len(receipts), delivery_events=len(events))
+        self.assertEqual(matrix.search_count(scope + [('current_revision_acknowledged', '=', True)]), 250)
+        self.assertEqual(matrix.search_count(scope + [('latest_delivery_event_id', '!=', False)]), 100)
+        self.env.invalidate_all()
+        self.assertEqual(len(measure('matrix_80', lambda: matrix.search_read(scope, ['project_id', 'partner_id',
+            'drawing_id', 'current_revision_id', 'last_issued_revision_id','latest_effective_issued_revision_id',
+            'latest_delivery_revision_id', 'latest_acknowledged_revision_id', 'distribution_status'], limit=80), 100)), 80)
+        for flag, expected in [('missing_distribution', 9500), ('outdated_exposure', 0)]:
+            self.assertEqual(measure(flag, lambda: matrix.search_count(scope + [(flag, '=', True)]), 30), expected)
+        self.assertEqual(measure('other_company', lambda: matrix.with_context(allowed_company_ids=self.b.ids).search_count(scope), 40), 0)
+        counts = measure('matrix_project_counts', lambda: projects.with_user(self.viewer).read(
+            ['outdated_count', 'missing_count', 'open_followup_count', 'overdue_receipt_count']), 100)
+        self.assertTrue(all(c['missing_count'] == 190 for c in counts))
+        self.assertFalse(measure('reconcile_40_drawings', lambda: matrix._reconcile_batch(drawings[40:80]), 2500))
+        self.assertEqual(self.env[FOLLOW].search_count([('project_id', '=', projects[1].id),
+            ('state', '=', 'open'), ('activity_id', '!=', False)]), 390)
+        action = measure('preview_100', lambda: drawings[41:51].action_prepare_redistribution(), 900)
+        self.assertEqual(self.model_as(WIZ).browse(action['res_id']).assignment_count, 100)
         report['result'] = 'PASS'
         (Path(__file__).resolve().parents[1] / '.test/p4_workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+
 
