@@ -1,7 +1,7 @@
 {
     'name': 'Drawing Transmittal Register',
-    'version': '20.0.1.0.0',
-    'summary': 'Controlled project drawing register and revision publication',
+    'version': '20.0.2.0.0',
+    'summary': 'Controlled drawing revisions, distribution and formal transmittals',
     'author': 'Golok Technology',
     'maintainer': 'Golok Technology',
     'support': 'patelyash.gokul@gmail.com',
@@ -13,10 +13,12 @@
     'data': [
         'security/drawing_security.xml',
         'security/ir.access.csv',
+        'data/transmittal_sequence.xml',
         'views/drawing_discipline_views.xml',
         'views/drawing_register_views.xml',
         'views/drawing_revision_views.xml',
         'views/project_project_views.xml',
+        'views/transmittal_views.xml',
         'views/drawing_menus.xml',
     ],
     'application': True,
