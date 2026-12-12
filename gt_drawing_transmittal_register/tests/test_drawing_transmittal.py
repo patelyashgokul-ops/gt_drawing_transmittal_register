@@ -2,7 +2,7 @@ from datetime import timedelta
 from unittest.mock import patch
 from psycopg2 import IntegrityError
 from odoo import Command, fields
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import tagged
 from .common_transmittal import TransmittalCase
 
@@ -75,6 +75,15 @@ class TestDrawingTransmittal(TransmittalCase):
         with self.assertRaises(ValidationError), self.cr.savepoint():
             wizard.action_prepare()
         self.assertEqual(self.model_as('gt.drawing.transmittal').search_count([]), before)
+
+    def test_audit_referenced_master_deletion_preserves_issue(self):
+        record = self.issue()
+        original = record.read(['name', 'issued_at', 'line_ids', 'recipient_ids', 'assignment_ids'])[0]
+        for master in (self.dist, self.contact, self.p1):
+            with self.assertRaises((IntegrityError, UserError)), self.cr.savepoint():
+                master.unlink()
+            self.assertEqual(master.exists(), master)
+        self.assertEqual(record.read(list(original))[0], original)
 
     def test_prepare_selected_recipient_subset(self):
         partner = self.env['res.partner'].create({'name': 'Separate scope recipient'})

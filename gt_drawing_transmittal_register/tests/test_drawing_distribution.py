@@ -91,3 +91,23 @@ class TestDrawingDistribution(TransmittalCase):
         self.assertEqual(self.d2.required_recipient_count, 1)
         self.dist.write({'active': False})
         self.assertEqual(self.d2.required_recipient_count, 0)
+
+    def test_audit_phase2_only_project_ownership(self):
+        plan = self.env['account.analytic.plan'].create({'name': 'Phase2-only ownership plan'})
+        account = self.env['account.analytic.account'].create({
+            'name': 'Other company account', 'plan_id': plan.id, 'company_id': self.b.id})
+        for model in ('gt.drawing.distribution', 'gt.drawing.transmittal'):
+            project = self.env['project.project'].create({
+                'name': 'Phase2-only ' + model, 'company_id': self.a.id,
+                'privacy_visibility': 'employees', 'drawing_user_ids': [Command.set(self.controller.ids)]})
+            values = {'project_id': project.id, 'company_id': self.a.id}
+            values.update({'partner_id': self.contact.id} if model.endswith('distribution') else {'subject': 'Header without drawing history'})
+            record = self.model_as(model).create(values)
+            self.assertFalse(project.drawing_ids)
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                project.write({'company_id': self.b.id})
+            with self.assertRaises(ValidationError), self.cr.savepoint():
+                project.write({'account_id': account.id})
+                project.flush_recordset(['company_id'])
+            self.assertEqual(project.company_id, self.a)
+            self.assertEqual(record.company_id, self.a)

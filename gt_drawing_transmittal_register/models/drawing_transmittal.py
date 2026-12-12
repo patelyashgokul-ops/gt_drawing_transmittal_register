@@ -198,7 +198,8 @@ class DrawingTransmittal(models.Model):
             if set(self.assignment_ids.transmittal_recipient_id.ids) != set(self.recipient_ids.ids):
                 raise ValidationError('Every recipient must have at least one assigned drawing.')
             sequence = self.env['ir.sequence'].sudo().search([
-                ('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', self.company_id.id)], limit=2)
+                ('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', self.company_id.id),
+                ('active', '=', True)], limit=2)
             if len(sequence) != 1:
                 raise ValidationError('Configure exactly one active transmittal sequence for this company.')
             name = sequence.with_context(ir_sequence_date=self.issue_date).next_by_id(sequence_date=self.issue_date)
