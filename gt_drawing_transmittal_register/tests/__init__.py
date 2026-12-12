@@ -8,3 +8,5 @@ from . import test_drawing_assignment
 from . import test_transmittal_security
 from . import test_transmittal_concurrency
 from . import test_transmittal_workload
+from . import test_drawing_delivery
+from . import test_drawing_portal

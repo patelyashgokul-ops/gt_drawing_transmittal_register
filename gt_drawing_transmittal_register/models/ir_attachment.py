@@ -2,13 +2,16 @@ from odoo import api, models
 from odoo.exceptions import AccessError
 
 from .drawing_revision import _FILE_CAPABILITY
+from .communication import ACK, EVENT, _EVIDENCE_CAP, MANAGER, CONTROLLER
+
+EVIDENCE = {ACK: MANAGER, EVENT: CONTROLLER}
 
 
 class IrAttachment(models.Model):
     _inherit = 'ir.attachment'
 
     def _check_contents(self, values):
-        controlled = values.get('res_model') == 'gt.drawing.revision' or any(
+        controlled = values.get('res_model') in EVIDENCE or values.get('res_model') == 'gt.drawing.revision' or any(
             a.res_model == 'gt.drawing.revision' for a in self.sudo())
         if controlled:
             # Core normally resizes large images. Drawing files must retain
@@ -18,6 +21,12 @@ class IrAttachment(models.Model):
 
     def _guard_drawing_file(self, vals=None):
         vals = vals or {}
+        if any(a.res_model in EVIDENCE for a in self.sudo()):
+            raise AccessError('Original evidence files are immutable.')
+        if vals.get('res_model') in EVIDENCE or self.env.context.get('default_res_model') in EVIDENCE:
+            if (self or self.env.context.get('_gt_evidence') is not _EVIDENCE_CAP
+                    or vals.get('res_field') != 'evidence_file'):
+                raise AccessError('Evidence files require a controlled recording action.')
         # Read identity only under sudo; never grant access to the linked file.
         protected = self.sudo().filtered(lambda a: a.res_model == 'gt.drawing.revision')
         entering = vals.get('res_model') == 'gt.drawing.revision'
@@ -40,7 +49,7 @@ class IrAttachment(models.Model):
         for original in vals_list:
             vals = dict(original)
             self.browse()._guard_drawing_file(vals)
-            if vals.get('res_model') == 'gt.drawing.revision':
+            if vals.get('res_model') == 'gt.drawing.revision' or vals.get('res_model') in EVIDENCE:
                 vals.update(public=False, access_token=False, type='binary', url=False)
             elif self.env.context.get('default_res_model') == 'gt.drawing.revision':
                 raise AccessError('Revision attachments require an explicit controlled owner.')
@@ -62,6 +71,13 @@ class IrBinary(models.AbstractModel):
     def _find_record(self, xmlid=None, res_model='ir.attachment', res_id=None, access_token=None, field=None):
         # Check BEFORE core token/public shortcuts and its return of a sudo record.
         record = self.env.ref(xmlid, False) if xmlid else self.env[res_model].browse(res_id) if res_id and res_model in self.env else None
+        if record:
+            owner = record.sudo().res_model if record._name == 'ir.attachment' else record._name
+            if owner in EVIDENCE:
+                if not self.env.su and not self.env.user.has_group(EVIDENCE[owner]):
+                    raise AccessError('Restricted evidence.')
+                target = self.env[owner].browse(record.sudo().res_id) if record._name == 'ir.attachment' else record
+                target.check_access('read')
         if record and record._name == 'ir.attachment':
             meta = record.sudo()
             if meta.res_model == 'gt.drawing.revision':

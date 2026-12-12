@@ -1,0 +1,175 @@
+<odoo>
+    <menuitem id="menu_communication" name="Communication" parent="menu_drawing_root" sequence="50" groups="gt_drawing_transmittal_register.group_drawing_viewer"/>
+    <record id="delivery_history_list" model="ir.ui.view">
+        <field name="name">delivery.history.list</field>
+        <field name="model">gt.drawing.delivery.event</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0"><field name="transmittal_id"/><field name="partner_id"/><field name="delivery_method"/><field name="event_type"/><field name="attempt_number"/><field name="requested_at"/><field name="requested_by_id"/><field name="needs_review"/></list>
+        </field>
+    </record>
+    <record id="delivery_history_form" model="ir.ui.view">
+        <field name="name">delivery.history.form</field>
+        <field name="model">gt.drawing.delivery.event</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0" duplicate="0"><sheet>
+                <group><group><field name="transmittal_id"/><field name="partner_id"/><field name="delivery_method"/><field name="event_type"/><field name="attempt_number"/><field name="requested_at"/><field name="requested_by_id"/><field name="needs_review"/></group><group><field name="company_id"/><field name="project_id"/><field name="transmittal_recipient_id"/></group></group>
+                <group><field name="email_snapshot"/><field name="queued_at"/><field name="sent_at"/><field name="failed_at"/><field name="closed_at"/><field name="actual_date"/><field name="manual_method"/><field name="assignment_ids"/></group>
+                <group groups="gt_drawing_transmittal_register.group_document_controller"><field name="mail_id"/><field name="message_identifier"/><field name="failure_reason"/><field name="notes"/></group>
+                <group string="Evidence" groups="gt_drawing_transmittal_register.group_document_controller"><field name="evidence_reference"/><field name="evidence_file_name"/><field name="evidence_file" filename="evidence_file_name"/><field name="evidence_checksum"/></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="delivery_history_search" model="ir.ui.view">
+        <field name="name">delivery.history.search</field>
+        <field name="model">gt.drawing.delivery.event</field>
+        <field name="arch" type="xml">
+            <search><field name="transmittal_id"/><field name="partner_id"/><field name="project_id"/><filter name="queued" string="Email queued" domain="[('event_type','=','queued')]"/><filter name="sent" string="Email sent" domain="[('event_type','=','sent')]"/><filter name="failed" string="Email failed" domain="[('event_type','=','failed')]"/><filter name="manual" string="Manual Delivery" domain="[('delivery_method','=','manual')]"/></search>
+        </field>
+    </record>
+    <record id="action_delivery_history" model="ir.actions.act_window">
+        <field name="name">Delivery History</field><field name="res_model">gt.drawing.delivery.event</field><field name="view_mode">list,form</field>
+        <field name="help" type="html"><p>No delivery history for this selection.</p></field>
+    </record>
+    <menuitem id="menu_delivery_history" name="Delivery History" action="action_delivery_history" parent="menu_communication"/>
+    <record id="acknowledgements_list" model="ir.ui.view">
+        <field name="name">acknowledgements.list</field>
+        <field name="model">gt.drawing.acknowledgement</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0"><field name="transmittal_id"/><field name="partner_id"/><field name="drawing_id"/><field name="revision_id"/><field name="acknowledgement_method"/><field name="acknowledgement_date"/><field name="late_acknowledgement"/><field name="superseded_at_acknowledgement"/></list>
+        </field>
+    </record>
+    <record id="acknowledgements_form" model="ir.ui.view">
+        <field name="name">acknowledgements.form</field>
+        <field name="model">gt.drawing.acknowledgement</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0" duplicate="0"><sheet>
+                <group><group><field name="transmittal_id"/><field name="partner_id"/><field name="drawing_id"/><field name="revision_id"/><field name="acknowledgement_method"/><field name="acknowledgement_date"/><field name="late_acknowledgement"/><field name="superseded_at_acknowledgement"/></group><group><field name="company_id"/><field name="project_id"/><field name="transmittal_recipient_id"/></group></group>
+                <div class="alert alert-info" role="status" invisible="acknowledgement_method != 'manual'">Manually recorded acknowledgement</div>
+                <group><field name="assignment_id"/><field name="recipient_name_snapshot"/><field name="acknowledged_at"/><field name="acknowledged_by_user_id"/><field name="recorded_by_user_id"/><field name="recorded_at"/><field name="recipient_statement"/><field name="comments" groups="gt_drawing_transmittal_register.group_document_controller"/></group>
+                <group string="Evidence" groups="gt_drawing_transmittal_register.group_drawing_manager"><field name="evidence_reference"/><field name="evidence_file_name"/><field name="evidence_file" filename="evidence_file_name"/><field name="evidence_checksum"/></group>
+            </sheet></form>
+        </field>
+    </record>
+    <record id="acknowledgements_search" model="ir.ui.view">
+        <field name="name">acknowledgements.search</field>
+        <field name="model">gt.drawing.acknowledgement</field>
+        <field name="arch" type="xml">
+            <search><field name="transmittal_id"/><field name="partner_id"/><field name="project_id"/><filter name="manual" string="Manual Acknowledgement" domain="[('acknowledgement_method','=','manual')]"/><filter name="portal" string="Portal Acknowledgement" domain="[('acknowledgement_method','=','portal')]"/></search>
+        </field>
+    </record>
+    <record id="action_acknowledgements" model="ir.actions.act_window">
+        <field name="name">Acknowledgements</field><field name="res_model">gt.drawing.acknowledgement</field><field name="view_mode">list,form</field>
+        <field name="help" type="html"><p>No acknowledgements for this selection.</p></field>
+    </record>
+    <menuitem id="menu_acknowledgements" name="Acknowledgements" action="action_acknowledgements" parent="menu_communication"/>
+    <record id="assignment_list" model="ir.ui.view">
+        <field name="name">assignment.list</field>
+        <field name="model">gt.drawing.transmittal.assignment</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0"><field name="transmittal_id"/><field name="partner_id"/><field name="drawing_number"/><field name="revision_code"/><field name="issue_date"/><field name="acknowledgement_status"/><field name="acknowledgement_method"/><field name="acknowledgement_date"/><field name="historical_revision"/><field name="overdue"/></list>
+        </field>
+    </record>
+    <record id="communication_list" model="ir.ui.view">
+        <field name="name">communication.list</field>
+        <field name="model">gt.drawing.transmittal</field>
+        <field name="inherit_id" ref="view_transmittal_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[@name='state']" position="before"><field name="delivery_progress"/><field name="acknowledgement_progress"/><field name="acknowledgement_status"/><field name="pending_count"/><field name="overdue"/></xpath>
+        </field>
+    </record>
+    <record id="communication_header" model="ir.ui.view">
+        <field name="name">communication.header</field>
+        <field name="model">gt.drawing.transmittal</field>
+        <field name="inherit_id" ref="view_transmittal_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/field[@name='state']" position="before">
+                <button name="action_send_transmittal" string="Send Transmittal" type="object" groups="gt_drawing_transmittal_register.group_document_controller" invisible="state != 'issued'"/>
+                <button name="action_send_to_selected_recipients" string="Send to Selected Recipients" type="object" groups="gt_drawing_transmittal_register.group_document_controller" invisible="state != 'issued'"/>
+                <button name="action_retry_failed_delivery" string="Retry Failed Delivery" type="object" groups="gt_drawing_transmittal_register.group_document_controller" invisible="state != 'issued'"/>
+                <button name="action_review_delivery" string="Review Uncertain Email" type="object" groups="gt_drawing_transmittal_register.group_document_controller" invisible="state != 'issued'"/>
+                <button name="action_manual_delivery" string="Record Manual Delivery" type="object" groups="gt_drawing_transmittal_register.group_document_controller" invisible="state != 'issued'"/>
+                <button name="action_manual_acknowledgement" string="Record Manual Acknowledgement" type="object" groups="gt_drawing_transmittal_register.group_drawing_manager" invisible="state != 'issued' or not pending_count"/>
+            </xpath>
+            <xpath expr="//sheet/div[@role='status'][1]" position="replace">
+                <div name="button_box" class="oe_button_box">
+                    <button type="object" class="oe_stat_button" icon="fa-files-o" name="action_delivery_history" ><field name="delivery_count" widget="statinfo" string="Delivery History"/></button>
+                    <button type="object" class="oe_stat_button" icon="fa-files-o" name="action_acknowledgements" ><field name="acknowledgement_count" widget="statinfo" string="Acknowledgements"/></button>
+                    <button type="object" class="oe_stat_button" icon="fa-files-o" name="action_pending" ><field name="pending_count" widget="statinfo" string="Pending Acknowledgements"/></button>
+                </div>
+                <div role="status" class="alert alert-info" invisible="state != 'issued'">Email status tracks outgoing server acceptance. Acknowledgement confirms receipt only.</div>
+                <div role="status" class="alert alert-danger" invisible="state != 'cancelled'">Cancelled. Already distributed copies cannot be recalled.</div>
+            </xpath>
+            <xpath expr="//notebook" position="before"><group invisible="state == 'draft'"><field name="delivery_progress"/><field name="acknowledgement_progress"/><field name="acknowledgement_status"/><field name="pending_count"/><field name="overdue"/></group></xpath>
+            <xpath expr="//field[@name='recipient_ids']/list" position="inside"><field name="portal_readiness"/><field name="email_status"/><field name="latest_attempt_id"/><field name="failed_attempt_count"/><field name="acknowledgement_count"/><field name="acknowledgement_status"/><field name="pending_count"/><field name="overdue"/></xpath>
+            <xpath expr="//field[@name='assignment_ids']/list" position="inside"><field name="drawing_number"/><field name="revision_code"/><field name="issue_date"/><field name="acknowledgement_status"/><field name="acknowledgement_method"/><field name="acknowledgement_date"/><field name="historical_revision"/><field name="overdue"/></xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Delivery History"><field name="delivery_ids" readonly="1"/></page>
+                <page string="Acknowledgements"><field name="acknowledgement_ids" readonly="1"/></page>
+            </xpath>
+            <xpath expr="//field[@name='remarks']" position="attributes"><attribute name="string">External Remarks (visible to all issued recipients)</attribute></xpath>
+        </field>
+    </record>
+    <record id="communication_search" model="ir.ui.view">
+        <field name="name">communication.search</field>
+        <field name="model">gt.drawing.transmittal</field>
+        <field name="inherit_id" ref="view_transmittal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/><filter name="unsent" string="Email Not Sent" domain="[('state','=','issued'), ('recipient_ids','any',[('delivery_ids','not any',[('delivery_method','=','email')])])]"/>
+                <filter name="queued" string="Email Queued" domain="[('delivery_ids.event_type','=','queued')]"/>
+                <filter name="sent" string="Email Sent" domain="[('delivery_ids.event_type','=','sent')]"/>
+                <filter name="failed" string="Email Failed" domain="[('delivery_ids.event_type','=','failed')]"/>
+                <separator/><filter name="pending" string="Pending Acknowledgement" domain="[('state','=','issued'),('acknowledgement_required','=',True),('assignment_ids','any',[('acknowledgement_ids','=',False)])]"/>
+                <filter name="partial" string="Partial Acknowledgement" domain="[('state','=','issued'),('acknowledgement_ids','!=',False),('assignment_ids','any',[('acknowledgement_ids','=',False)])]"/>
+                <filter name="full" string="Fully Acknowledged" domain="[('state','=','issued'),('acknowledgement_ids','!=',False),('assignment_ids','not any',[('acknowledgement_ids','=',False)])]"/>
+                <separator/><filter name="overdue" string="Overdue" domain="[('overdue','=',True)]"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="communication_drawing" model="ir.ui.view">
+        <field name="name">communication.drawing</field>
+        <field name="model">gt.drawing.register</field>
+        <field name="inherit_id" ref="view_drawing_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="object" class="oe_stat_button" icon="fa-files-o" name="action_issued_assignments" ><field name="issued_assignment_count" widget="statinfo" string="Issued Assignments"/></button>
+                <button type="object" class="oe_stat_button" icon="fa-files-o" name="action_acknowledgements" ><field name="acknowledgement_count" widget="statinfo" string="Acknowledgements"/></button>
+            </xpath>
+        </field>
+    </record>
+    <record id="communication_project" model="ir.ui.view">
+        <field name="name">communication.project</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="object" class="oe_stat_button" icon="fa-files-o" name="action_pending_drawings" groups="gt_drawing_transmittal_register.group_drawing_viewer"><field name="pending_drawing_count" widget="statinfo" string="Pending Drawing Acknowledgements"/></button>
+            </xpath>
+        </field>
+    </record>
+    <record id="communication_wizard_form" model="ir.ui.view">
+        <field name="name">communication.wizard.form</field>
+        <field name="model">gt.drawing.acknowledge.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-info" role="status" invisible="mode != 'ack'">Manually recorded acknowledgement. Receipt only. No engineering or design approval, construction authorization, contractual acceptance, cost approval or qualified signature.</div>
+                <div class="alert alert-warning" role="status" invisible="mode != 'review'">Check the outgoing server log first. Retrying may send a duplicate. Record the review reference.</div>
+                <group>
+                    <field name="mode" invisible="1"/>
+                    <field name="transmittal_id" readonly="1"/>
+                    <field name="recipient_ids" widget="many2many_tags" options="{'no_create': True}" invisible="mode != 'send'" required="mode == 'send'"/>
+                    <field name="transmittal_recipient_id" options="{'no_create': True}" invisible="mode == 'send'" required="mode != 'send'"/>
+                    <field name="assignment_ids" widget="many2many_tags" options="{'no_create': True}" invisible="mode not in ('ack','delivery')" required="mode in ('ack','delivery')"/>
+                    <field name="acknowledgement_date" invisible="mode != 'ack'" required="mode == 'ack'"/>
+                    <field name="delivery_method" invisible="mode != 'delivery'" required="mode == 'delivery'"/>
+                    <field name="delivery_date" invisible="mode != 'delivery'" required="mode == 'delivery'"/>
+                    <field name="evidence_reference" invisible="mode == 'send'" required="mode == 'review'"/>
+                    <field name="evidence_file_name" invisible="1"/>
+                    <field name="evidence_file" filename="evidence_file_name" invisible="mode not in ('delivery','ack')" required="mode == 'ack'"/>
+                    <field name="comments" invisible="mode not in ('delivery','ack')"/>
+                </group>
+                <footer><button name="action_confirm" string="Confirm" type="object" class="btn-primary"/><button string="Discard" special="cancel"/></footer>
+            </form>
+        </field>
+    </record>
+</odoo>

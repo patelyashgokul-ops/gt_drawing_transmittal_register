@@ -1,0 +1,33 @@
+<odoo noupdate="1">
+    <record id="portal_entry_drawing" model="portal.entry">
+        <field name="name">My Drawing Transmittals</field>
+        <field name="description">Download issued revisions and acknowledge receipt</field>
+        <field name="url">/my/drawing-transmittals</field>
+        <field name="image" type="bytes" file="web/static/img/folder.svg"/>
+        <field name="placeholder_count">drawing_issue_count</field>
+        <field name="category">service_category</field>
+        <field name="sequence">105</field>
+    </record>
+    <record id="mail_drawing_issue" model="mail.template">
+        <field name="name">Drawing Transmittal • Individual Issue</field>
+        <field name="model_id" ref="model_gt_drawing_transmittal_recipient"/>
+        <field name="subject">Drawing Transmittal {{ object.transmittal_id.name }}</field>
+        <field name="body_html" type="html">
+            <div>
+                <t t-set="h" t-value="object.transmittal_id"/>
+                <p>Dear <t t-out="object.recipient_name_snapshot"/>,</p>
+                <p><t t-out="object.company_id.name"/> issued <strong t-out="h.name"/> for
+                    <t t-out="object.project_id.name"/> on <t t-out="h.issue_date"/> (<t t-out="object.purpose_label"/>).</p>
+                <ul><li t-foreach="object.assignment_ids" t-as="a">
+                    <strong t-out="a.drawing_number"/> • <t t-out="a.transmittal_line_id.drawing_title_snapshot"/>
+                    • Revision <t t-out="a.revision_code"/>
+                </li></ul>
+                <p t-if="h.acknowledgement_required">Please acknowledge receipt by <t t-out="h.acknowledgement_due_date"/>.</p>
+                <p t-else="">Acknowledgement is not required.</p>
+                <p><a t-att-href="'%s/my/drawing-transmittals/%s' % (object.get_base_url(), h.id)">Sign in to review your assigned drawings</a>.
+                    Check revision status before use. Downloading a file does not acknowledge receipt.</p>
+                <p><t t-out="object.company_id.name"/> • <t t-out="object.company_id.email or object.company_id.phone or user.email"/></p>
+            </div>
+        </field>
+    </record>
+</odoo>

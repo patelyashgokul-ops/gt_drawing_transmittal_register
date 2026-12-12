@@ -33,3 +33,10 @@ transmittal_assignment_company,Company transmittal.assignment,gt.drawing.transmi
 transmittal_assignment_project,Project transmittal.assignment,gt.drawing.transmittal.assignment,,crud,"[('transmittal_id', 'access', 'read')]"
 prepare_wizard_controller,Prepare transmittal,gt.drawing.prepare.transmittal.wizard,group_document_controller,crud,
 cancel_wizard_manager,Cancel transmittal,gt.drawing.cancel.transmittal.wizard,group_drawing_manager,crud,
+delivery_viewer,Read delivery summaries,gt.drawing.delivery.event,group_drawing_viewer,r,
+delivery_company,Delivery company,gt.drawing.delivery.event,,crud,"[('company_id', 'in', company_ids)]"
+delivery_project,Delivery project,gt.drawing.delivery.event,,crud,"[('transmittal_id', 'access', 'read')]"
+ack_viewer,Read acknowledgement summaries,gt.drawing.acknowledgement,group_drawing_viewer,r,
+ack_company,Acknowledgement company,gt.drawing.acknowledgement,,crud,"[('company_id', 'in', company_ids)]"
+ack_project,Acknowledgement project,gt.drawing.acknowledgement,,crud,"[('transmittal_id', 'access', 'read')]"
+communication_wizard,Drawing communication,gt.drawing.acknowledge.wizard,group_document_controller,crud,
