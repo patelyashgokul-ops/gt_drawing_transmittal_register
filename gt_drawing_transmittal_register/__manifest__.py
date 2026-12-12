@@ -1,7 +1,7 @@
 {
     'name': 'Drawing Transmittal Register',
-    'version': '20.0.5.0.0',
-    'summary': 'Controlled drawing revisions, distribution and formal transmittals',
+    'version': '20.0.6.0.0',
+    'summary': 'Track drawing revisions, recipient transmittals, acknowledgements and redistribution requirements.',
     'author': 'Golok Technology',
     'maintainer': 'Golok Technology',
     'support': 'patelyash.gokul@gmail.com',
