@@ -23,7 +23,7 @@
                     </select>
                 </label>
                 <label>Activity only (UTC)
-                    <select class="form-select" t-on-change="ev => this.change('period', ev.target.value)">
+                    <select class="form-select" t-att-value="f.period || ''" t-on-change="ev => this.change('period', ev.target.value)">
                         <option value="" t-att-selected="!f.period">All time</option>
                         <option value="month">This month</option><option value="last">Last month</option>
                         <option value="quarter">This quarter</option><option value="year">This year</option>
@@ -97,7 +97,8 @@
                                 <td t-foreach="trend ? ['published','issued','receipts','redistributed'].slice(0,d.controller ? 4 : 3).map(x => row[1][x]) : row[1]" t-as="key" t-key="key_index">
                                     <button t-if="key" class="btn btn-link" t-on-click="() => this.open(key)" t-out="c[key]"/>
                                     <span t-else="">0</span>
-                                    <meter t-if="project" min="0" t-att-max="c.gaps" t-att-value="c[key]"/>
+                                    <meter t-if="project" min="0" t-att-max="c.gaps" t-att-value="c[key]" t-att-aria-label="row[0]"/>
+                                    <meter t-if="trend and key" min="0" t-att-max="d.peaks[key.split('/')[1]]" t-att-value="c[key]" t-att-aria-label="key"/>
                                 </td>
                             </tr></tbody>
                         </table>
