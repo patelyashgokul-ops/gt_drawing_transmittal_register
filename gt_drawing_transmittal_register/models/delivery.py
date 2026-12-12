@@ -163,14 +163,18 @@ class DeliveryHeader(models.Model):
                     problems.append('%s — %s' % (rec.recipient_name_snapshot, problem))
                 else:
                     eligible.append(rec.id)
-            if problems:
+            # Retry has no recipient picker. A recipient needing investigation
+            # must not prevent a separate, verified failure from being retried.
+            if problems and not (retry and eligible):
                 raise ValidationError('No emails queued. Select eligible recipients or resolve these issues.\n' + '\n'.join(problems))
             if eligible:
                 self._enqueue(recipients.browse(eligible), review)
+            summary = '%d queued, %d skipped. Queueing does not confirm delivery.' % (
+                len(eligible), len(recipients) - len(eligible))
             return {'type': 'ir.actions.client', 'tag': 'display_notification', 'params': {
-                'title': 'Drawing transmittal', 'type': 'info',
-                'message': '%d queued, %d skipped. Queueing does not confirm delivery.' % (
-                    len(eligible), len(recipients) - len(eligible)), 'next': {'type': 'ir.actions.client', 'tag': 'reload'}}}
+                'title': 'Drawing transmittal', 'type': 'warning' if problems else 'info',
+                'message': '\n'.join([summary, *problems]), 'sticky': bool(problems),
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}}}
 
     def _enqueue(self, recipients, review):
         # Render only the subject/body. Ignore template recipients, CC, reports,
@@ -252,6 +256,19 @@ class DrawingMail(models.Model):
 
     def unlink(self):
         events = self._drawing_events()
+        result = super().unlink()
+        events._finish('unknown')
+        return result
+
+
+class DrawingMailMessage(models.Model):
+    _inherit = 'mail.message'
+
+    def unlink(self):
+        # Deleting the delegated parent cascades in PostgreSQL, bypassing
+        # mail.mail.unlink. Capture only linked queued attempts before unlink.
+        events = self.env[EVENT].sudo().search([
+            ('event_type', '=', 'queued'), ('mail_id.mail_message_id', 'in', self.ids)])
         result = super().unlink()
         events._finish('unknown')
         return result
