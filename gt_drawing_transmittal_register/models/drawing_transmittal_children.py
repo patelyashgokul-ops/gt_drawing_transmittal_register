@@ -106,6 +106,7 @@ class TransmittalLine(models.Model):
         for line in self:
             revision, drawing = line.revision_id, line.drawing_id
             super(TransmittalChild, line).write({
+                'issue_purpose': line.issue_purpose or line.transmittal_id.issue_purpose,
                 'drawing_number_snapshot': drawing.drawing_number, 'drawing_title_snapshot': drawing.name,
                 'discipline_snapshot': drawing.discipline_id.name, 'revision_code_snapshot': revision.revision_code,
                 'revision_sequence_snapshot': revision.revision_sequence, 'revision_date_snapshot': revision.revision_date,
@@ -135,6 +136,8 @@ class TransmittalRecipient(models.Model):
     assignment_ids = fields.One2many('gt.drawing.transmittal.assignment', 'transmittal_recipient_id')
     drawing_count = fields.Integer(compute='_compute_recipient')
     email_ready = fields.Boolean(compute='_compute_recipient')
+    email = fields.Char(compute='_compute_recipient')
+    recipient_role = fields.Selection(ROLES, compute='_compute_recipient')
     notes = fields.Text()
     _partner_unique = models.Constraint('UNIQUE(transmittal_id, partner_id)', 'Contact is already included in this transmittal.')
 
@@ -170,12 +173,15 @@ class TransmittalRecipient(models.Model):
             raise AccessError('Remove and add the recipient to select another distribution contact.')
         return super().write(vals)
 
-    @api.depends('assignment_ids', 'distribution_id.email', 'partner_id.email', 'email_snapshot', 'transmittal_id.state')
+    @api.depends('assignment_ids', 'distribution_id.email', 'distribution_id.recipient_role', 'partner_id.email',
+                 'email_snapshot', 'recipient_role_snapshot', 'transmittal_id.state', 'issued_at')
     def _compute_recipient(self):
         for recipient in self:
             recipient.drawing_count = len(recipient.assignment_ids)
             email = recipient.email_snapshot if recipient.issued_at else recipient.distribution_id.email or recipient.partner_id.email
             recipient.email_ready = bool(email_normalize(email)) if email else False
+            recipient.email = email
+            recipient.recipient_role = recipient.recipient_role_snapshot if recipient.issued_at else recipient.distribution_id.recipient_role
 
     @api.constrains('distribution_id', 'partner_id', 'transmittal_id')
     def _validate_recipient(self):

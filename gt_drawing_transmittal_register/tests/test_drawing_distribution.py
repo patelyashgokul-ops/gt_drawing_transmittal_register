@@ -1,7 +1,7 @@
 from datetime import timedelta
 from psycopg2 import IntegrityError
 from odoo import Command, fields
-from odoo.exceptions import ValidationError
+from odoo.exceptions import AccessError, ValidationError
 from odoo.tests import tagged
 from .common_transmittal import TransmittalCase
 
@@ -54,8 +54,11 @@ class TestDrawingDistribution(TransmittalCase):
 
     def test_t211_cross_company_contact(self):
         partner = self.env['res.partner'].create({'name': 'B contact', 'company_id': self.b.id})
-        with self.assertRaises(ValidationError), self.cr.savepoint():
+        with self.assertRaises(AccessError), self.cr.savepoint():
             self.distribution(partner_id=partner.id)
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.model_as('gt.drawing.distribution').with_context(allowed_company_ids=[self.a.id, self.b.id]).create({
+                'project_id': self.p1.id, 'company_id': self.a.id, 'partner_id': partner.id})
 
     def test_t212_history(self):
         record = self.issue()
