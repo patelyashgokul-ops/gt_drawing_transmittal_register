@@ -83,10 +83,19 @@ class TestTransmittalWorkload(TransmittalCase):
         counts = measure('project_smart_counts_50_projects', lambda: projects.with_user(self.viewer).read([
             'transmittal_count', 'distribution_contact_count']), 100)
         self.assertTrue(all(row['transmittal_count'] == 20 and row['distribution_contact_count'] == 10 for row in counts))
+        # T409: the same 10,000 issued assignments with communications enabled.
+        self.env.invalidate_all()
+        summaries = measure('communication_list_80', lambda: self.model_as('gt.drawing.transmittal').search_read([
+            ('id', 'in', headers.ids)], ['delivery_progress', 'acknowledgement_progress', 'pending_count', 'overdue'],
+            limit=80), 100)
+        self.assertEqual(len(summaries), 80)
+        self.assertTrue(all(row['delivery_progress'].startswith('0/10 sent') for row in summaries))
+        pending = measure('pending_50_projects', lambda: projects.with_user(self.viewer).read(['pending_drawing_count']), 50)
+        self.assertTrue(all(row['pending_drawing_count'] == 0 for row in pending))
         draft = self.model_as('gt.drawing.transmittal').create({'project_id': projects[0].id, 'company_id': self.a.id,
             'subject': 'Workload generation', 'line_ids': [Command.create({'drawing_id': d.id, 'revision_id': d.current_revision_id.id}) for d in drawings[:40]]})
         measure('generate_400_scoped_assignments', draft.action_prepare_recipients, 3000)
         self.assertEqual(draft.assignment_count, 400)
         self.assertEqual(draft.recipient_count, 10)
         report['result'] = 'PASS'
-        (Path(__file__).resolve().parents[1] / '.test/phase2_workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+        (Path(__file__).resolve().parents[1] / '.test/phase3_workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
