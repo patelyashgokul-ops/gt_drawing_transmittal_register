@@ -14,8 +14,8 @@
                     <tbody><tr t-foreach="recipients" t-as="r">
                         <t t-set="h" t-value="r.transmittal_id"/>
                         <td><a t-attf-href="/my/drawing-transmittals/#{h.id}" t-out="h.name"/><br/><span t-out="h.subject"/></td>
-                        <td t-out="h.project_id.name"/><td t-field="h.issue_date"/><td t-out="r.purpose_label"/>
-                        <td t-out="r.drawing_count"/><td t-out="r.acknowledgement_progress"/><td t-field="h.acknowledgement_due_date"/>
+                        <td t-out="h.project_id.name"/><td><span t-field="h.issue_date"/></td><td t-out="r.purpose_label"/>
+                        <td t-out="r.drawing_count"/><td t-out="r.acknowledgement_progress"/><td><span t-field="h.acknowledgement_due_date"/></td>
                         <td><strong t-if="h.state == 'cancelled'" class="text-danger">Cancelled</strong>
                             <span t-else="" t-field="r.acknowledgement_status"/>
                             <strong t-if="r.overdue" class="text-danger"> Overdue</strong></td>

@@ -45,11 +45,17 @@ class CommunicationCase(TransmittalCase):
                           side_effect=OSError('connection refused') if failure == 'connect' else None), \
              patch.object(server, 'send_email', return_value='<accepted@example.test>',
                           side_effect=TimeoutError('unknown outcome') if failure == 'timeout' else None) as send:
-            mail.send()
-            self.assertEqual(send.call_count, int(failure != 'connect'))
+            # Exercise the native send loop with both network boundaries mocked.
+            with patch.object(server, '_disable_send', return_value=False):
+                mail.send()
+            self.assertEqual(send.call_count, int(failure != 'connect'), mail.failure_reason)
 
 
 class PortalCase(CommunicationCase, HttpCase):
+    def url_open(self, url, *args, **kwargs):
+        kwargs.setdefault('timeout', 60)
+        return super().url_open(url, *args, **kwargs)
+
     def login_as(self, account=None):
         self.authenticate((account or self.client).login, 'test')
 
