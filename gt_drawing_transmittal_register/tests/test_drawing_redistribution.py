@@ -157,5 +157,7 @@ class TestRedistribution(MatrixCase):
         self.assertEqual(len(rows().filtered('current_revision_acknowledged')), 5)
         self.assertEqual((h.acknowledgement_count, draft.acknowledgement_count), (2, 1))
         self.assertFalse(rows().filtered('redistribution_required'))
-        self.assertTrue(all(s.historical_exposure for s in rows()))
+        # The subcontractor appeared only on the unissued R02 draft.
+        self.assertEqual(set(rows().filtered('historical_exposure').partner_id.ids), set(contacts[:4].ids))
+        self.assertFalse(rows().filtered(lambda s: s.partner_id == contacts[4]).historical_exposure)
 
