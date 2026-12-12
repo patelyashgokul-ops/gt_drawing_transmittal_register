@@ -1,6 +1,6 @@
 {
     'name': 'Drawing Transmittal Register',
-    'version': '20.0.2.0.0',
+    'version': '20.0.3.0.0',
     'summary': 'Controlled drawing revisions, distribution and formal transmittals',
     'author': 'Golok Technology',
     'maintainer': 'Golok Technology',
@@ -20,6 +20,9 @@
         'views/project_project_views.xml',
         'views/transmittal_views.xml',
         'views/drawing_menus.xml',
+        'data/communication.xml',
+        'views/communication_views.xml',
+        'views/portal_templates.xml',
     ],
     'application': True,
     'installable': True,
