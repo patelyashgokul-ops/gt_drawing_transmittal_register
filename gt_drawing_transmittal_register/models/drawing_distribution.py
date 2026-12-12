@@ -68,6 +68,7 @@ class DrawingDistribution(models.Model):
     def _validate_distribution(self):
         for record in self:
             record.project_id._check_drawing_access()
+            record.discipline_ids._lock_drawing_ownership()
             record.partner_id.check_access('read')
             if record.company_id != record.project_id.company_id or (
                     record.partner_id.company_id and record.partner_id.company_id != record.company_id):

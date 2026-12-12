@@ -4,7 +4,7 @@ from .drawing_distribution import require_controller, lock_records
 
 
 def window(model, domain, project):
-    return {'type': 'ir.actions.act_window', 'name': dict(project.env[model]._description and [('name', project.env[model]._description)])['name'],
+    return {'type': 'ir.actions.act_window', 'name': project.env[model]._description,
             'res_model': model, 'view_mode': 'list,form', 'domain': domain,
             'context': {'default_project_id': project.id, 'default_company_id': project.company_id.id}}
 
@@ -15,6 +15,20 @@ class DrawingIntegration(models.Model):
     distribution_ids = fields.Many2many('gt.drawing.distribution', compute='_compute_distribution', compute_sudo=False)
     required_recipient_count = fields.Integer(compute='_compute_distribution', compute_sudo=False)
     transmittal_count = fields.Integer(compute='_compute_transmittal_count', compute_sudo=False)
+
+    def write(self, vals):
+        if {'project_id', 'company_id'} & vals.keys():
+            self.check_access('write')
+            self._lock()
+            for drawing in self:
+                if any(vals[k] != drawing[k].id for k in ('project_id', 'company_id') if k in vals) and self.env['gt.drawing.distribution'].sudo().with_context(active_test=False).search_count([('drawing_ids', 'in', drawing.ids)], limit=1):
+                    raise ValidationError('Drawings selected in a distribution cannot change ownership.')
+        return super().write(vals)
+
+    def unlink(self):
+        if self.env['gt.drawing.distribution'].sudo().with_context(active_test=False).search_count([('drawing_ids', 'in', self.ids)], limit=1):
+            raise ValidationError('Archive drawings selected in a distribution instead of deleting them.')
+        return super().unlink()
 
     @api.depends_context('uid', 'allowed_company_ids')
     def _compute_distribution(self):
@@ -137,6 +151,11 @@ class DisciplineIntegration(models.Model):
                         ('discipline_ids', 'in', discipline.ids)], limit=1):
                     raise ValidationError('A distribution discipline cannot change company.')
         return super().write(vals)
+
+    def unlink(self):
+        if self.env['gt.drawing.distribution'].sudo().with_context(active_test=False).search_count([('discipline_ids', 'in', self.ids)], limit=1):
+            raise ValidationError('Archive disciplines selected in a distribution instead of deleting them.')
+        return super().unlink()
 
 
 class CompanyIntegration(models.Model):

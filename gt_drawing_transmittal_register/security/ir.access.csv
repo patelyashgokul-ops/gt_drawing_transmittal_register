@@ -11,3 +11,25 @@ revision_viewer,Published and historical revision read,gt.drawing.revision,group
 revision_controller,Revisions manage,gt.drawing.revision,group_document_controller,crud,
 revision_company,Revisions company isolation,gt.drawing.revision,,crud,"[('company_id', 'in', company_ids)]"
 revision_project,Revisions drawing access,gt.drawing.revision,,crud,"[('drawing_id', 'access', 'read')]"
+distribution_viewer,Read distribution,gt.drawing.distribution,group_drawing_viewer,r,
+distribution_controller,Manage distribution,gt.drawing.distribution,group_document_controller,crud,
+distribution_company,Company distribution,gt.drawing.distribution,,crud,"[('company_id', 'in', company_ids)]"
+distribution_project,Project distribution,gt.drawing.distribution,,crud,"[('project_id', 'access', 'read'), '|', ('project_id.drawing_user_ids', 'in', [user.id]), ('project_id.user_id', '=', user.id)]"
+transmittal_viewer,Read transmittal,gt.drawing.transmittal,group_drawing_viewer,r,"[ '|', ('state', '=', 'issued'), '&', ('state', '=', 'cancelled'), ('issued_at', '!=', False)]"
+transmittal_controller,Manage transmittal,gt.drawing.transmittal,group_document_controller,crud,
+transmittal_company,Company transmittal,gt.drawing.transmittal,,crud,"[('company_id', 'in', company_ids)]"
+transmittal_project,Project transmittal,gt.drawing.transmittal,,crud,"[('project_id', 'access', 'read'), '|', ('project_id.drawing_user_ids', 'in', [user.id]), ('project_id.user_id', '=', user.id)]"
+transmittal_line_viewer,Read transmittal.line,gt.drawing.transmittal.line,group_drawing_viewer,r,
+transmittal_line_controller,Manage transmittal.line,gt.drawing.transmittal.line,group_document_controller,crud,
+transmittal_line_company,Company transmittal.line,gt.drawing.transmittal.line,,crud,"[('company_id', 'in', company_ids)]"
+transmittal_line_project,Project transmittal.line,gt.drawing.transmittal.line,,crud,"[('transmittal_id', 'access', 'read')]"
+transmittal_recipient_viewer,Read transmittal.recipient,gt.drawing.transmittal.recipient,group_drawing_viewer,r,
+transmittal_recipient_controller,Manage transmittal.recipient,gt.drawing.transmittal.recipient,group_document_controller,crud,
+transmittal_recipient_company,Company transmittal.recipient,gt.drawing.transmittal.recipient,,crud,"[('company_id', 'in', company_ids)]"
+transmittal_recipient_project,Project transmittal.recipient,gt.drawing.transmittal.recipient,,crud,"[('transmittal_id', 'access', 'read')]"
+transmittal_assignment_viewer,Read transmittal.assignment,gt.drawing.transmittal.assignment,group_drawing_viewer,r,
+transmittal_assignment_controller,Manage transmittal.assignment,gt.drawing.transmittal.assignment,group_document_controller,crud,
+transmittal_assignment_company,Company transmittal.assignment,gt.drawing.transmittal.assignment,,crud,"[('company_id', 'in', company_ids)]"
+transmittal_assignment_project,Project transmittal.assignment,gt.drawing.transmittal.assignment,,crud,"[('transmittal_id', 'access', 'read')]"
+prepare_wizard_controller,Prepare transmittal,gt.drawing.prepare.transmittal.wizard,group_document_controller,crud,
+cancel_wizard_manager,Cancel transmittal,gt.drawing.cancel.transmittal.wizard,group_drawing_manager,crud,
