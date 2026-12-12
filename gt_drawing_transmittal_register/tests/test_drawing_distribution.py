@@ -80,5 +80,14 @@ class TestDrawingDistribution(TransmittalCase):
         self.dist.write({'effective_from': fields.Date.today() + timedelta(days=1)})
         self.assertFalse(self.dist._allows(self.d1))
         self.dist.write({'effective_from': False})
+        self.assertTrue(self.dist._allows(self.d1))
         self.contact.active = False
         self.assertFalse(self.dist._allows(self.d1))
+
+    def test_recipient_count_invalidates_after_scope_changes(self):
+        self.assertEqual(self.d1.required_recipient_count, 1)
+        self.dist.write({'distribution_scope': 'drawings', 'drawing_ids': [Command.set(self.d2.ids)]})
+        self.assertEqual(self.d1.required_recipient_count, 0)
+        self.assertEqual(self.d2.required_recipient_count, 1)
+        self.dist.write({'active': False})
+        self.assertEqual(self.d2.required_recipient_count, 0)

@@ -15,6 +15,7 @@ class DrawingIntegration(models.Model):
     distribution_ids = fields.Many2many('gt.drawing.distribution', compute='_compute_distribution', compute_sudo=False)
     required_recipient_count = fields.Integer(compute='_compute_distribution', compute_sudo=False)
     transmittal_count = fields.Integer(compute='_compute_transmittal_count', compute_sudo=False)
+    transmittal_line_ids = fields.One2many('gt.drawing.transmittal.line', 'drawing_id')
 
     def write(self, vals):
         if {'project_id', 'company_id'} & vals.keys():
@@ -26,11 +27,19 @@ class DrawingIntegration(models.Model):
         return super().write(vals)
 
     def unlink(self):
+        self.check_access('unlink')
+        self._lock()
         if self.env['gt.drawing.distribution'].sudo().with_context(active_test=False).search_count([('drawing_ids', 'in', self.ids)], limit=1):
             raise ValidationError('Archive drawings selected in a distribution instead of deleting them.')
         return super().unlink()
 
     @api.depends_context('uid', 'allowed_company_ids')
+    @api.depends('project_id', 'company_id', 'discipline_id', 'active',
+        'project_id.distribution_ids', 'project_id.distribution_ids.active',
+        'project_id.distribution_ids.distribution_scope', 'project_id.distribution_ids.drawing_ids',
+        'project_id.distribution_ids.discipline_ids', 'project_id.distribution_ids.effective_from',
+        'project_id.distribution_ids.effective_to', 'project_id.distribution_ids.partner_id.active',
+        'project_id.distribution_ids.partner_id.company_id')
     def _compute_distribution(self):
         mapping = self.env['gt.drawing.distribution']._for_drawings(self)
         for drawing in self:
@@ -38,6 +47,7 @@ class DrawingIntegration(models.Model):
             drawing.required_recipient_count = len(drawing.distribution_ids)
 
     @api.depends_context('uid', 'allowed_company_ids')
+    @api.depends('transmittal_line_ids', 'transmittal_line_ids.transmittal_id.state')
     def _compute_transmittal_count(self):
         counts = dict(self.env['gt.drawing.transmittal.line']._read_group([('drawing_id', 'in', self.ids)], ['drawing_id'], ['__count']))
         for drawing in self:
@@ -71,8 +81,13 @@ class ProjectIntegration(models.Model):
 
     transmittal_count = fields.Integer(compute='_compute_distribution_counts', compute_sudo=False)
     distribution_contact_count = fields.Integer(compute='_compute_distribution_counts', compute_sudo=False)
+    distribution_ids = fields.One2many('gt.drawing.distribution', 'project_id')
+    transmittal_ids = fields.One2many('gt.drawing.transmittal', 'project_id')
 
     @api.depends_context('uid', 'allowed_company_ids')
+    @api.depends('transmittal_ids', 'transmittal_ids.state', 'distribution_ids', 'distribution_ids.active',
+        'distribution_ids.effective_from', 'distribution_ids.effective_to', 'distribution_ids.partner_id.active',
+        'drawing_user_ids', 'user_id')
     def _compute_distribution_counts(self):
         transmittal = self.env['gt.drawing.transmittal']
         distribution = self.env['gt.drawing.distribution']
@@ -153,6 +168,8 @@ class DisciplineIntegration(models.Model):
         return super().write(vals)
 
     def unlink(self):
+        self.check_access('unlink')
+        self._lock_drawing_ownership()
         if self.env['gt.drawing.distribution'].sudo().with_context(active_test=False).search_count([('discipline_ids', 'in', self.ids)], limit=1):
             raise ValidationError('Archive disciplines selected in a distribution instead of deleting them.')
         return super().unlink()
@@ -164,7 +181,7 @@ class CompanyIntegration(models.Model):
     def _ensure_transmittal_sequences(self):
         # Used during module data loading and standard company creation only.
         for company in self or self.sudo().search([]):
-            sequence = self.env['ir.sequence'].sudo()
+            sequence = self.env['ir.sequence'].sudo().with_context(active_test=False)
             if not sequence.search_count([('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', company.id)], limit=1):
                 sequence.create({'name': 'Drawing Transmittal', 'code': 'gt.drawing.transmittal',
                     'company_id': company.id, 'prefix': 'TRN/%(year)s/', 'padding': 5, 'implementation': 'standard'})

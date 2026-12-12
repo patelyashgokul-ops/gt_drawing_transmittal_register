@@ -113,6 +113,11 @@ class TestTransmittalSecurity(TransmittalCase):
         self.assertEqual(project.action_open_transmittals()['domain'], [('project_id', '=', project.id)])
         self.assertEqual(project.action_open_distribution()['context']['default_company_id'], self.a.id)
         self.assertTrue(self.env.ref(PREFIX + 'menu_transmittals').action)
+        metadata = self.model_as('gt.drawing.transmittal').fields_get()
+        for name in ('company_id', 'project_id', 'subject', 'issue_purpose'):
+            self.assertTrue(metadata[name]['required'])
+        for name in ('state', 'issued_at', 'issued_by_id', 'name'):
+            self.assertTrue(metadata[name]['readonly'])
 
     def test_viewer_draft_hidden_cancelled_issue_visible(self):
         draft = self.transmittal()

@@ -63,6 +63,7 @@ class TransmittalLine(models.Model):
     _description = 'Transmittal Drawing Revision'
     _inherit = 'gt.drawing.transmittal.child'
     _order = 'sequence, id'
+    _rec_name = 'drawing_id'
 
     sequence = fields.Integer(default=10)
     drawing_id = fields.Many2one('gt.drawing.register', required=True, ondelete='restrict', check_company=True, index=True,

@@ -44,6 +44,30 @@ class TestDrawingTransmittal(TransmittalCase):
         self.assertFalse(record.recipient_ids.email_ready)
         self.assertFalse(record.recipient_ids.email_snapshot)
 
+    def test_archived_sequence_not_replaced_on_upgrade_setup(self):
+        sequence = self.env['ir.sequence'].search([('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', self.a.id)])
+        sequence.active = False
+        self.a._ensure_transmittal_sequences()
+        self.assertEqual(self.env['ir.sequence'].with_context(active_test=False).search_count([
+            ('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', self.a.id)]), 1)
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.issue()
+
+    def test_prepare_selected_recipient_subset(self):
+        partner = self.env['res.partner'].create({'name': 'Separate scope recipient'})
+        self.distribution(partner_id=partner.id, distribution_scope='drawings', drawing_ids=[Command.set(self.d2.ids)])
+        self.dist.write({'distribution_scope': 'drawings', 'drawing_ids': [Command.set(self.d1.ids)]})
+        wizard = self.model_as('gt.drawing.prepare.transmittal.wizard').create({
+            'project_id': self.p1.id, 'company_id': self.a.id, 'subject': 'Selected recipients',
+            'drawing_ids': [Command.set((self.d1 | self.d2).ids)], 'recipient_selection_mode': 'selected',
+            'recipient_ids': [Command.set(self.dist.ids)]})
+        action = wizard.action_prepare()
+        draft = self.model_as('gt.drawing.transmittal').browse(action['res_id'])
+        self.assertEqual(draft.recipient_count, 1)
+        self.assertEqual(draft.assignment_ids.drawing_id, self.d1)
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            self.issue(draft)
+
     def test_t217_duplicate_drawing(self):
         record = self.transmittal()
         with self.assertRaises(IntegrityError), self.cr.savepoint():
@@ -279,3 +303,13 @@ class TestDrawingTransmittal(TransmittalCase):
         self.env['ir.sequence'].search([('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', self.a.id)]).unlink()
         with self.assertRaises(ValidationError), self.cr.savepoint():
             self.issue()
+
+    def test_issuance_rechecks_file_integrity(self):
+        record = self.transmittal()
+        record.action_review_revisions()
+        self.cr.execute('UPDATE gt_drawing_revision SET file_checksum = %s WHERE id = %s', ['corrupted', self.r1.id])
+        self.r1.invalidate_recordset(['file_checksum'])
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            record.action_issue()
+        self.assertEqual(record.state, 'draft')
+        self.assertFalse(record.issued_at)
