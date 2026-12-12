@@ -96,6 +96,9 @@ class DrawingTransmittal(models.Model):
         if any(r.state != 'draft' for r in self):
             raise ValidationError('Only draft transmittals can be edited.')
 
+    def _mark_review(self):
+        super().write({'review_required': True})
+
     def write(self, vals):
         self._draft()
         if CONTROLLED & vals.keys():
@@ -204,8 +207,8 @@ class DrawingTransmittal(models.Model):
             now = fields.Datetime.now()
             self.line_ids._freeze()
             self.recipient_ids._freeze(now)
-            from .drawing_transmittal_children import TransmittalAssignment
-            super(TransmittalAssignment, self.assignment_ids).write({'issued_at': now})
+            from .drawing_transmittal_children import TransmittalChild
+            super(TransmittalChild, self.assignment_ids).write({'issued_at': now})
             super().write({'name': name, 'issued_by_id': self.env.uid, 'issued_at': now, 'state': 'issued'})
             self._message_log(body='Formal transmittal %s issued: %s drawings, %s recipients, %s assignments. Actor %s; timestamp %s. Issuance does not confirm delivery or acknowledgement.' % (
                 name, self.drawing_count, self.recipient_count, self.assignment_count, self.env.uid, now))
