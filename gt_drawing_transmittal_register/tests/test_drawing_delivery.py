@@ -10,6 +10,37 @@ from .common_communication import CommunicationCase, EVENT
 
 @tagged('post_install', '-at_install', 'drawing_phase3')
 class TestDrawingDelivery(CommunicationCase):
+    def test_audit_parent_message_removal(self):
+        h = self.issued()
+        h.action_send_transmittal()
+        event = h.delivery_ids
+        message_id = event.message_identifier
+        event.sudo().mail_id.mail_message_id.unlink()
+        self.assertFalse(event.mail_id)
+        self.assertEqual(event.event_type, 'unknown')
+        self.assertTrue(event.needs_review and event.closed_at)
+        self.assertEqual(event.message_identifier, message_id)
+        self.assertEqual(h.recipient_ids.email_status, 'unknown')
+        with self.assertRaises(ValidationError):
+            h.action_retry_failed_delivery()
+
+    def test_audit_independent_retry(self):
+        partner = self.env['res.partner'].create({'name': 'Second contact', 'email': 'second@example.test'})
+        self.account(partner)
+        self.distribution(partner_id=partner.id)
+        h = self.issued()
+        h.action_send_transmittal()
+        failed, uncertain = h.recipient_ids
+        self.transport(failed.delivery_ids.sudo().mail_id, 'connect')
+        uncertain.delivery_ids.sudo().mail_id.unlink()
+        result = h.action_retry_failed_delivery()
+        self.assertIn('1 queued, 1 skipped', result['params']['message'])
+        self.assertIn('review', result['params']['message'].lower())
+        self.assertEqual(failed.email_status, 'queued')
+        self.assertEqual(failed.latest_attempt_id.attempt_number, 2)
+        self.assertEqual(uncertain.email_status, 'unknown')
+        self.assertEqual(len(uncertain.delivery_ids), 1)
+
     def test_t301_t305_t308_t313_t315_personal_queue(self):
         other = self.make_user('second', 'base.group_portal')
         other.email = 'second@example.test'
