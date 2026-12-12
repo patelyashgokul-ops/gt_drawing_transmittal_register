@@ -101,7 +101,7 @@
             </xpath>
             <xpath expr="//notebook" position="before"><group invisible="state == 'draft'"><field name="delivery_progress"/><field name="acknowledgement_progress"/><field name="acknowledgement_status"/><field name="pending_count"/><field name="overdue"/></group></xpath>
             <xpath expr="//field[@name='recipient_ids']/list" position="inside"><field name="portal_readiness"/><field name="email_status"/><field name="latest_attempt_id"/><field name="failed_attempt_count"/><field name="acknowledgement_count"/><field name="acknowledgement_status"/><field name="pending_count"/><field name="overdue"/></xpath>
-            <xpath expr="//field[@name='assignment_ids']/list" position="inside"><field name="drawing_number"/><field name="revision_code"/><field name="issue_date"/><field name="acknowledgement_status"/><field name="acknowledgement_method"/><field name="acknowledgement_date"/><field name="historical_revision"/><field name="overdue"/></xpath>
+            <xpath expr="//field[@name='assignment_ids']/list" position="inside"><field name="drawing_number" optional="hide"/><field name="revision_code" optional="hide"/><field name="issue_date" optional="hide"/><field name="acknowledgement_status" string="Receipt"/><field name="acknowledgement_method" optional="hide"/><field name="acknowledgement_date" string="Receipt Date"/><field name="historical_revision" optional="hide"/><field name="overdue"/></xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Delivery History"><field name="delivery_ids" readonly="1"/></page>
                 <page string="Acknowledgements"><field name="acknowledgement_ids" readonly="1"/></page>

@@ -61,6 +61,8 @@ Progress counts each required assignment once. Overdue begins the day after the 
 
 ## Distribution control
 
+Use the list's column selector to show additional details such as discipline, last valid issue, delivery evidence, acknowledgement history and the prepared draft. On a transmittal, open **Distribution Assignments** to see each recipient, drawing, revision and receipt status. Use the column selector for issue timestamps and receipt methods.
+
 Open **Drawing Control → Distribution Control → Recipient Revision Matrix**. Each row represents one drawing and exact contact in its owning company. A gap describes documented issue history. It cannot establish which copies a person holds, uses or has discarded.
 
 * **Published** comes from the register's controlled pointer. Draft and approved revisions have no effect. **Last Issued** includes cancelled formal issues. **Last Valid Issue** excludes cancellations. Both use issue time and the server-recorded order of issues within a second. Older assignments created before 20.0.4.0.1 lack that order. If their timestamps tie, the higher assignment ID wins and the original within-second chronology is uncertain.

@@ -13,28 +13,28 @@
                 </header>
                 <field name="company_id" groups="base.group_multi_company"/>
                 <field name="project_id"/>
-                <field name="drawing_id" string="Drawing Number"/>
-                <field name="drawing_title"/>
-                <field name="discipline_id" optional="show"/>
+                <field name="drawing_id" string="Drawing"/>
+                <field name="drawing_title" optional="hide"/>
+                <field name="discipline_id" optional="hide"/>
                 <field name="partner_id" string="Recipient"/>
                 <field name="current_revision_id" string="Published"/>
                 <field name="last_issued_revision_id" string="Last Issued"/>
-                <field name="latest_effective_issued_revision_id" string="Last Valid Issue"/>
-                <field name="latest_delivery_revision_id" string="Delivery Evidence"/>
-                <field name="latest_acknowledged_revision_id" string="Last Acknowledged"/>
-                <field name="distribution_status" widget="badge"/>
-                <field name="current_revision_delivery_status" string="Communication"/>
-                <field name="current_revision_acknowledged" string="Current Acknowledged"/>
+                <field name="latest_effective_issued_revision_id" string="Last Valid Issue" optional="hide"/>
+                <field name="latest_delivery_revision_id" string="Delivery Evidence" optional="hide"/>
+                <field name="latest_acknowledged_revision_id" string="Last Acknowledged" optional="hide"/>
+                <field name="distribution_status" string="Distribution" widget="badge"/>
+                <field name="current_revision_delivery_status" string="Delivery"/>
+                <field name="current_revision_acknowledged" string="Current Acknowledged" optional="hide"/>
                 <field name="pending_acknowledgement" string="Pending"/>
                 <field name="overdue_acknowledgement" string="Overdue"/>
                 <field name="days_overdue" optional="hide"/>
-                <field name="delivery_followup_required" string="Review Delivery"/>
-                <field name="responsible_user_id"/>
-                <field name="redistribution_required"/>
-                <field name="prepared_draft_id" optional="show"/>
-                <field name="last_issued_at" optional="show"/>
-                <field name="effective_from" optional="show"/>
-                <field name="exception_reason" optional="show"/>
+                <field name="delivery_followup_required" string="Review Delivery" optional="hide"/>
+                <field name="responsible_user_id" optional="hide"/>
+                <field name="redistribution_required" optional="hide"/>
+                <field name="prepared_draft_id" optional="hide"/>
+                <field name="last_issued_at" optional="hide"/>
+                <field name="effective_from" optional="hide"/>
+                <field name="exception_reason" optional="hide"/>
                 <field name="is_required_recipient" optional="hide"/>
                 <field name="outdated_exposure" optional="hide"/>
             </list>
@@ -144,7 +144,7 @@
                 <field name="line_ids">
                     <list editable="bottom" create="0" delete="0" decoration-muted="not eligible">
                         <field name="selected" readonly="not eligible"/><field name="drawing_id"/><field name="partner_id" string="Recipient"/>
-                        <field name="previous_revision_id"/><field name="target_revision_id"/><field name="exception_type" string="Proposed Action"/>
+                        <field name="previous_revision_id" string="Previous"/><field name="target_revision_id" string="Target"/><field name="exception_type" string="Proposed Action"/>
                         <field name="eligible"/><field name="existing_draft_id"/><field name="exclusion_reason"/>
                     </list>
                 </field>
