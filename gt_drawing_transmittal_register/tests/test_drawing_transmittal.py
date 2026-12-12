@@ -53,6 +53,29 @@ class TestDrawingTransmittal(TransmittalCase):
         with self.assertRaises(ValidationError), self.cr.savepoint():
             self.issue()
 
+    def test_audit_archived_sequence_context_cannot_enable_numbering(self):
+        sequence = self.env['ir.sequence'].search([
+            ('code', '=', 'gt.drawing.transmittal'), ('company_id', '=', self.a.id)])
+        sequence.active = False
+        record = self.transmittal()
+        record.action_review_revisions()
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            record.with_context(active_test=False).action_issue()
+        self.assertEqual(record.state, 'draft')
+        self.assertFalse(record.issued_at)
+
+    def test_audit_prepare_revalidates_cached_recipient_preview(self):
+        wizard = self.model_as('gt.drawing.prepare.transmittal.wizard').create({
+            'project_id': self.p1.id, 'company_id': self.a.id, 'subject': 'Eligibility changed after preview',
+            'drawing_ids': [Command.set(self.d1.ids)], 'recipient_selection_mode': 'selected',
+            'recipient_ids': [Command.set(self.dist.ids)]})
+        self.assertIn(self.dist, wizard.eligible_recipient_ids)
+        self.dist.write({'active': False})
+        before = self.model_as('gt.drawing.transmittal').search_count([])
+        with self.assertRaises(ValidationError), self.cr.savepoint():
+            wizard.action_prepare()
+        self.assertEqual(self.model_as('gt.drawing.transmittal').search_count([]), before)
+
     def test_prepare_selected_recipient_subset(self):
         partner = self.env['res.partner'].create({'name': 'Separate scope recipient'})
         self.distribution(partner_id=partner.id, distribution_scope='drawings', drawing_ids=[Command.set(self.d2.ids)])
