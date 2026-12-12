@@ -98,7 +98,11 @@ class TestTransmittalSecurity(TransmittalCase):
             controller = user in (self.controller, self.manager)
             self.assertEqual('action_issue' in buttons, controller)
             self.assertEqual('action_cancel' in buttons, user == self.manager)
-            self.assertEqual(len(arch.xpath('//notebook/page')), 5)
+            self.assertEqual(arch.xpath('//notebook/page/@string'), [
+                'Drawings', 'Recipients', 'Distribution Assignments', 'Remarks', 'Audit Information',
+                'Delivery History', 'Acknowledgements'])
+            for field in ('delivery_ids', 'acknowledgement_ids'):
+                self.assertTrue(arch.xpath(f"//notebook/page/field[@name='{field}'][@readonly='1']"))
             self.assertTrue(arch.xpath("//field[@name='line_ids'][@readonly=\"state != 'draft'\"]"))
             for view, kind in (('view_transmittal_list', 'list'), ('view_transmittal_search', 'search'),
                                ('view_distribution_form', 'form'), ('view_distribution_list', 'list')):
