@@ -247,6 +247,8 @@ class DrawingRevision(models.Model):
             now = fields.Datetime.now()
             if previous:
                 super(DrawingRevision, previous).write({'state': 'superseded', 'superseded_at': now})
+                # Flush the old state before the partial unique index sees the new publication.
+                previous.flush_recordset(['state'])
                 previous._message_log(body='Revision superseded.')
             super(DrawingRevision, self).write({'state': 'published', 'published_by_id': self.env.uid, 'published_at': now})
             # Parent write deliberately bypasses only this module's protected-field guard.
@@ -260,4 +262,5 @@ class DrawingRevision(models.Model):
         self.ensure_one()
         self.check_access('read')
         return self.drawing_id.action_create_next_revision()
+
 

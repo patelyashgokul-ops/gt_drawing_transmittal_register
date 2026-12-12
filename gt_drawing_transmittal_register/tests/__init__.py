@@ -19,3 +19,4 @@ from . import test_drawing_redistribution
 from . import test_recipient_revision_status
 from . import test_outdated_distribution
 from . import test_missing_distribution
+from . import test_drawing_followup

@@ -39,6 +39,7 @@ class TestOutdatedDistribution(MatrixCase):
         self.assertFalse(self.preview().assignment_count)
         self.dist.active = True
         self.assertTrue(s.redistribution_required)
+        self.client.active = False
         self.contact.active = False
         self.assertFalse(s.is_required_recipient)
         self.assertTrue(s.last_issued_assignment_id)
@@ -49,3 +50,4 @@ class TestOutdatedDistribution(MatrixCase):
         self.assertTrue(s.is_required_recipient)
         self.d1.with_user(self.manager).active = False
         self.assertFalse(s.is_required_recipient)
+
