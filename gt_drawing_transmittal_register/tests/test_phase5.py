@@ -152,6 +152,11 @@ class TestControlCenter(MatrixCase):
             self.assertEqual(project.action_control_center()['params']['project'], project.id)
             self.assertIn(('project_id', '=', project.id), project.action_project_revisions()['domain'])
 
+
+@tagged('post_install', '-at_install', 'drawing_phase5')
+class TestIntegrated(MatrixCase, PortalCase):
+    render = TestControlCenter.render
+
     def test_p5_integrated(self):
         self.p1.name = 'Commercial Building Construction'
         self.pb.name = 'Industrial Plant Expansion'
@@ -209,6 +214,27 @@ class TestControlCenter(MatrixCase):
                                                        drawing_ids=[(6, 0, drawing.ids)]))
             html = self.render('schedule', report)
             self.assertIn('0 positions' if key == 'gaps' else 'STR-001', html)
+        self.outsider.write(dict(company_id=self.b.id, company_ids=[Command.set(self.b.ids)]))
+        other = self.env(user=self.outsider.id, context={'allowed_company_ids': self.b.ids})
+        self.assertEqual(other[CENTER].dashboard({})['counts']['registered'], 0)
+        with self.assertRaises(AccessError):
+            other[CENTER].dashboard({'project': self.p1.id})
+        with self.assertRaises(AccessError):
+            new.with_env(other).read(['name'])
+        with self.assertRaises(AccessError):
+            drawing.current_revision_id.with_env(other).read(['file_data'])
+        with self.assertRaises(AccessError):
+            other['ir.actions.report']._render_qweb_html(PREFIX + 'formal', new.ids)
+        self.login_as(self.outsider)
+        self.assertEqual(self.url_open(self.detail(new)).status_code, 404)
+        self.login_as(self.client)
+        own = new.assignment_ids.filtered(lambda a: a.partner_id == self.contact)
+        page = self.url_open(self.detail(new))
+        self.assertEqual(page.status_code, 200)
+        self.assertIn('STR-001', page.text)
+        self.assertNotIn('Site Engineer', page.text)
+        self.assertEqual(self.url_open(self.download(own)).status_code, 200)
+        self.assertEqual(self.url_open(self.download((new.assignment_ids - own)[0])).status_code, 404)
 
 
 @tagged('post_install', '-at_install', 'drawing_phase5')
