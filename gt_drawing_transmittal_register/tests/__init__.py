@@ -20,3 +20,5 @@ from . import test_recipient_revision_status
 from . import test_outdated_distribution
 from . import test_missing_distribution
 from . import test_drawing_followup
+from . import test_redistribution_security
+from . import test_distribution_reconciliation
