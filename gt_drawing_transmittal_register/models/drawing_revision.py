@@ -252,6 +252,7 @@ class DrawingRevision(models.Model):
             # Parent write deliberately bypasses only this module's protected-field guard.
             from .drawing_register import DrawingRegister
             super(DrawingRegister, drawing).write({'current_revision_id': self.id})
+            self.env['gt.drawing.recipient.status']._refresh(drawing)
             self._message_log(body='Revision published.')
         return True
 
@@ -259,3 +260,4 @@ class DrawingRevision(models.Model):
         self.ensure_one()
         self.check_access('read')
         return self.drawing_id.action_create_next_revision()
+

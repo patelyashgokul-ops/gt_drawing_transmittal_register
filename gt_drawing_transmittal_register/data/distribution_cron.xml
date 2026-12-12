@@ -1,0 +1,11 @@
+<odoo noupdate="1">
+    <record id="cron_distribution" model="ir.cron">
+        <field name="name">Drawing Control: Reconcile Distribution</field>
+        <field name="model_id" ref="model_gt_drawing_recipient_status"/>
+        <field name="user_id" ref="base.user_root"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_distribution()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+</odoo>

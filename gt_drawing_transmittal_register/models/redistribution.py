@@ -360,7 +360,7 @@ class RedistributionAssignment(models.Model):
                 raise AccessError('Additional pairs need a new distribution preview.')
             rows.drawing_id._lock()
             # Manual drafts participate in the same duplicate check.
-            if len(rows.drawing_id) <= 40:
+            if len(rows) <= 80:
                 self.env[STATUS]._refresh(rows.drawing_id)
             return rows
 
@@ -383,4 +383,5 @@ class RedistributionAssignment(models.Model):
             result = super().unlink()
             self.env[STATUS]._refresh(drawings)
             return result
+
 

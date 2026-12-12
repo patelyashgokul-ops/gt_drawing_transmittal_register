@@ -88,6 +88,7 @@ class DrawingDistribution(models.Model):
 
     @api.model
     def _eligible_domain(self, projects, on_date=None):
+        from .communication import today as business_date
         today = on_date or fields.Date.context_today(self)
         return [('project_id', 'in', projects.ids), ('active', '=', True), ('partner_id.active', '=', True),
                 '|', ('effective_from', '=', False), ('effective_from', '<=', today),
@@ -97,6 +98,10 @@ class DrawingDistribution(models.Model):
     def _for_drawings(self, drawings, on_date=None):
         """The single required-recipient calculation, reused by every workflow."""
         drawings.check_access('read')
+        if not on_date:
+            from .communication import today
+            return {key: values for company, group in drawings.grouped('company_id').items()
+                    for key, values in self._for_drawings(group, today(company)).items()}
         records = self.search(self._eligible_domain(drawings.project_id, on_date)) if drawings else self.browse()
         all_project, disciplines, selected = defaultdict(set), defaultdict(set), defaultdict(set)
         for record in records:
@@ -114,8 +119,10 @@ class DrawingDistribution(models.Model):
 
     def _allows(self, drawing, on_date=None):
         self.ensure_one()
+        from .communication import today as business_date
         today = on_date or fields.Date.context_today(self)
-        return bool(self.active and self.partner_id.active and drawing.active and
+        today = on_date or business_date(self.company_id)
+        return bool(self.project_id.active and self.active and self.partner_id.active and drawing.active and
                     self.project_id == drawing.project_id and self.company_id == drawing.company_id and
                     (not self.partner_id.company_id or self.partner_id.company_id == self.company_id) and
                     (not self.effective_from or self.effective_from <= today) and
@@ -180,3 +187,4 @@ class DrawingDistribution(models.Model):
         self.check_access('unlink')
         lock_records(self)
         return super().unlink()
+

@@ -98,4 +98,5 @@ class TestTransmittalWorkload(TransmittalCase):
         self.assertEqual(draft.assignment_count, 400)
         self.assertEqual(draft.recipient_count, 10)
         report['result'] = 'PASS'
-        (Path(__file__).resolve().parents[1] / '.test/phase3_workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+        (Path(__file__).resolve().parents[1] / '.test/p4_workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+

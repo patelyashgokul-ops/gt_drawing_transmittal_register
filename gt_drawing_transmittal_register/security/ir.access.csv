@@ -40,3 +40,20 @@ ack_viewer,Read acknowledgement summaries,gt.drawing.acknowledgement,group_drawi
 ack_company,Acknowledgement company,gt.drawing.acknowledgement,,crud,"[('company_id', 'in', company_ids)]"
 ack_project,Acknowledgement project,gt.drawing.acknowledgement,,crud,"[('transmittal_id', 'access', 'read')]"
 communication_wizard,Drawing communication,gt.drawing.acknowledge.wizard,group_document_controller,crud,
+matrix_viewer,Read recipient positions,gt.drawing.recipient.status,group_drawing_viewer,r,
+matrix_company,Recipient status company,gt.drawing.recipient.status,,crud,"[('company_id','in',company_ids)]"
+matrix_project,Recipient status drawing,gt.drawing.recipient.status,,crud,"[('drawing_id','access','read')]"
+follow_viewer,Read follow-ups,gt.drawing.followup,group_drawing_viewer,r,
+follow_company,Follow-up company,gt.drawing.followup,,crud,"[('company_id','in',company_ids)]"
+follow_project,Follow-up drawing,gt.drawing.followup,,crud,"[('drawing_id','access','read')]"
+origin_controller,Redistribution history,gt.drawing.redistribution,group_document_controller,r,
+origin_company,Origin company,gt.drawing.redistribution,,crud,"[('company_id','in',company_ids)]"
+origin_project,Origin project,gt.drawing.redistribution,,crud,"[('project_id','access','read'),'|',('project_id.drawing_user_ids','in',[user.id]),('project_id.user_id','=',user.id)]"
+target_controller,Distribution target history,gt.drawing.redistribution.line,group_document_controller,r,
+target_company,Distribution target company,gt.drawing.redistribution.line,,crud,"[('company_id','in',company_ids)]"
+target_project,Distribution target project,gt.drawing.redistribution.line,,crud,"[('redistribution_id','access','read'),('drawing_id','access','read')]"
+redistribute_wizard,Preview,gt.drawing.redistribute.wizard,group_document_controller,crud,
+redistribute_company,Preview company,gt.drawing.redistribute.wizard,,crud,"[('company_id','in',company_ids)]"
+redistribute_project,Preview project,gt.drawing.redistribute.wizard,,crud,"[('project_id','access','read'),'|',('project_id.drawing_user_ids','in',[user.id]),('project_id.user_id','=',user.id)]"
+redistribute_line,Preview target,gt.drawing.redistribute.wizard.line,group_document_controller,crud,
+preview_scope,Preview scope,gt.drawing.redistribute.wizard.line,,crud,"[('wizard_id','access','read'),('drawing_id','access','read')]"
