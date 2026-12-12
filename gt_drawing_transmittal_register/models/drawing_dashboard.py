@@ -28,6 +28,8 @@ def projects_for(env, companies):
 
 def period(filters):
     key = filters.get('period', 'all')
+    if key != 'custom' and ('start' in filters or 'end' in filters):
+        raise ValidationError('Use Custom date range to specify activity dates.')
     if key == 'all':
         return None, None
     now = fields.Datetime.now().date()
@@ -141,13 +143,14 @@ class ControlCenter(models.AbstractModel):
 
         def breakdown(records, field, names):
             result = []
-            for group, rows in records.grouped(field).items():
+            buckets = {name: sets[name].grouped(field) for name in names}
+            for group in records.grouped(field):
                 keys = []
                 for name in names:
                     key = f'{field}/{group.id}/{name}'
-                    sets[key] = sets[name].filtered(lambda r: r[field] == group)
+                    sets[key] = buckets[name].get(group, sets[name].browse())
                     keys.append(key)
-                result.append((group.display_name, keys))
+                result.append((group.display_name or 'Unclassified', keys))
             return result
 
         exceptions = breakdown(gaps, 'project_id', ['outdated', 'missing', 'other'])
@@ -196,7 +199,9 @@ class ControlCenter(models.AbstractModel):
             return dict(type='ir.actions.act_window', name=rows._description, res_model=rows._name,
                         views=[(False, 'list'), (False, 'form')], domain=[('id', 'in', rows.ids)],
                         context=dict(active_test=False, create=False))
-        return dict(options=options, counts={k: len(v) for k, v in sets.items()},
+        peaks = {series: max((len(sets[row[series]]) for row in months.values() if series in row), default=0)
+                 for series in ('published', 'issued', 'receipts', 'redistributed')}
+        return dict(options=options, counts={k: len(v) for k, v in sets.items()}, peaks=peaks,
                     coverage=percent(len(covered), len(positions)), completion=percent(len(done), len(required)),
                     refreshed=str(fields.Datetime.now()), oldest=str(min(filter(bool, statuses.mapped('last_evaluated_at')), default='—')),
                     projects=exceptions, disciplines=disciplines, controller=controller,

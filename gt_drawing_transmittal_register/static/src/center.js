@@ -55,13 +55,14 @@ class DrawingCenter extends Component {
     }
 
     async refresh() {
+        const request = (this.request || 0) + 1;
+        this.request = request;
         const filters = this.filters();
         if (filters.period === "custom" && (!filters.start || !filters.end)) {
+            this.busy.set(false);
             this.error.set(_t("Enter both activity dates."));
             return;
         }
-        const request = (this.request || 0) + 1;
-        this.request = request;
         this.busy.set(true);
         this.error.set("");
         try {
@@ -110,9 +111,16 @@ class DrawingCenter extends Component {
 
     create(model) {
         const { company, project } = this.filters();
+        const context = {};
+        if (company) {
+            context.default_company_id = company;
+        }
+        if (project) {
+            context.default_project_id = project;
+        }
         this.action.doAction({
             type: "ir.actions.act_window", res_model: "gt.drawing." + model,
-            views: [[false, "form"]], context: { default_company_id: company, default_project_id: project },
+            views: [[false, "form"]], context,
         });
     }
 
