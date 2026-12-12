@@ -41,6 +41,18 @@ class DrawingCenter extends Component {
             stale: _t("Draft targets have changed. Review revisions before issue."),
             unassigned: _t("No eligible owner. Review distribution and drawing responsibilities."),
         };
+        this.meanings = {
+            registered: _t("Active register entries in scope, including unpublished drawings."),
+            published: _t("Active drawings with a current published revision."),
+            archived: _t("Inactive drawing register entries, excluded from current coverage."),
+            issued: _t("Distinct live formal issues, regardless of the activity period."),
+            positions: _t("One position per published drawing and required individual."),
+            covered: _t("Required positions with a valid formal issue of the current revision."),
+            acknowledged: _t("Positions with recorded receipt of the exact current revision."),
+            gaps: _t("Initial and replacement issues still required, including cancelled coverage."),
+            pending: _t("Exact live assignments requiring receipt, including earlier revisions."),
+            drafts: _t("Prepared redistribution transmittals awaiting formal issue."),
+        };
         this.segments = {
             acknowledged: _t("Current and acknowledged"), waiting: _t("Current · receipt pending"),
             optional: _t("Current · receipt optional"), outdated: _t("Outdated distribution"),

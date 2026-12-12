@@ -12,7 +12,10 @@
                     </div>
                 </div>
                 <p>Monitor drawing revisions, recipient distribution, acknowledgements and redistribution exceptions.</p>
-                <small t-if="d">Last refresh <t t-out="d.refreshed"/> UTC · Oldest matrix evaluation <t t-out="d.oldest"/> UTC</small>
+                <small t-if="d">Last refresh <t t-out="d.refreshed"/> UTC ·
+                    <t t-if="d.oldest !== '—'">Oldest matrix evaluation <t t-out="d.oldest"/> UTC</t>
+                    <t t-else="">No matrix evaluation in scope</t>
+                </small>
             </header>
             <section class="gt-grid" t-if="d">
                 <label t-foreach="Object.keys(this.fields)" t-as="k" t-key="k">
@@ -50,7 +53,7 @@
                 <p>Positions pair one drawing with one recipient. Formal issue does not establish receipt or physical use.</p>
                 <div class="gt-grid">
                     <t t-foreach="Object.keys(this.labels)" t-as="k" t-key="k">
-                        <button t-if="k in c" class="gt-tile" t-att-title="this.help[k] || this.labels[k]" t-on-click="() => this.open(k)">
+                        <button t-if="k in c" class="gt-tile" t-att-data-metric="k" t-att-title="this.help[k] || this.meanings[k]" t-on-click="() => this.open(k)">
                             <span t-out="this.labels[k]"/><strong t-out="c[k]"/>
                         </button>
                     </t>
@@ -64,7 +67,7 @@
                         <button t-else="" t-foreach="Object.keys(labels)" t-as="k" t-key="k" class="gt-line" t-on-click="() => this.open(k)">
                             <span t-out="labels[k]"/>
                             <b><t t-out="c[k]"/> · <t t-out="(100*c[k]/c[unit]).toFixed(1)"/>%</b>
-                            <meter min="0" t-att-max="c[unit]" t-att-value="c[k]" t-att-aria-label="labels[k]"/>
+                            <meter min="0" t-att-data-metric="k" t-att-max="c[unit]" t-att-value="c[k]" t-att-aria-label="labels[k]"/>
                         </button>
                     </section>
                     <section>
