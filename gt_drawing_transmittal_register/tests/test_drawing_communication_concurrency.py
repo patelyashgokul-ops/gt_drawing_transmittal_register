@@ -1,6 +1,7 @@
 from odoo import api, Command, fields, SUPERUSER_ID
 from odoo.tests import tagged
 from odoo.tests.common import TransactionCase
+from unittest.mock import patch
 from . import test_transmittal_concurrency as phase2
 from .common import PDF
 from .common_communication import WIZ, EVENT
@@ -77,6 +78,27 @@ class TestCommunicationConcurrency(TransactionCase):
             h = self.header(api.Environment(cr, SUPERUSER_ID, {}))
             self.assertEqual(h.state, 'cancelled')
             self.assertEqual(h.delivery_ids.mapped('event_type'), ['cancelled'] if outcome == 'queued' else [])
+
+    def test_concurrent_retry(self):
+        with self.env.registry.cursor() as cr:
+            env = api.Environment(cr, self.f['uid'], {'allowed_company_ids': [self.f['company']]})
+            self.queue(env)
+            h = self.header(env)
+            with patch.object(type(env['ir.mail_server']), '_connect__', side_effect=OSError('No connection')):
+                h.delivery_ids.sudo().mail_id.send()
+            self.assertEqual(h.delivery_ids.event_type, 'failed')
+            cr.commit()
+
+        def retry(env):
+            self.header(env).action_retry_failed_delivery()
+            return 'checked'
+
+        self.assertEqual(self.race(self.f, [retry, retry]), ['checked', 'checked'])
+        with self.env.registry.cursor() as cr:
+            h = self.header(api.Environment(cr, SUPERUSER_ID, {}))
+            self.assertEqual(h.delivery_ids.sorted('attempt_number').mapped('event_type'), ['failed', 'queued'])
+            h._cancel('End retry test')
+            cr.commit()
 
     def test_t398_concurrent_cancel_ack(self):
         outcome, cancelled = self.race(self.f, [self.receipt, self.cancel])

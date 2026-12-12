@@ -211,7 +211,14 @@ class DrawingMail(models.Model):
     def send(self, *args, **kwargs):
         # Native send writes a provisional exception before contacting SMTP.
         # Only postprocess has the final outcome, including connection failures.
+        if not self._drawing_events():
+            return super().send(*args, **kwargs)
         return super(DrawingMail, self.with_context(_gt_transport=_TRANSPORT)).send(*args, **kwargs)
+
+    def copy(self, default=None):
+        if self._drawing_events():
+            raise AccessError('Use Drawing Control to retry a protected email.')
+        return super().copy(default)
 
     def _prepare_outgoing_list(self, *args, **kwargs):
         event = self._drawing_events()
@@ -236,7 +243,7 @@ class DrawingMail(models.Model):
 
     def write(self, vals):
         events = self._drawing_events() if vals and self.env.context.get('_gt_transport') is not _TRANSPORT else None
-        if events and vals != {'state': 'cancel'}:
+        if events and (vals != {'state': 'cancel'} or any(e.event_type != 'queued' for e in events)):
             raise AccessError('Use Drawing Control to retry a protected email.')
         result = super().write(vals)
         if events:

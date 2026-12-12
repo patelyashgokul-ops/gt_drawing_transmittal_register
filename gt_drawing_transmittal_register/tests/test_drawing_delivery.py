@@ -41,6 +41,8 @@ class TestDrawingDelivery(CommunicationCase):
             self.assertEqual(mail.state, 'outgoing')
             with self.assertRaises(AccessError):
                 mail.write({'email_to': 'intruder@example.test'})
+            with self.assertRaises(AccessError):
+                mail.copy()
             self.transport(mail)
             self.assertEqual(rec.email_status, 'sent')
             self.assertTrue(rec.delivery_ids.sent_at)
@@ -48,6 +50,18 @@ class TestDrawingDelivery(CommunicationCase):
         h.action_send_transmittal()
         self.assertEqual(len(h.delivery_ids), 2)
         self.assertNotIn('North', str(h.message_ids.mapped('body')))
+
+    def test_queue_rechecks_contact_and_preserves_unrelated_mail(self):
+        h = self.issued()
+        h.action_send_transmittal()
+        mail = h.delivery_ids.sudo().mail_id
+        other = self.env['mail.mail'].create({'email_to': 'unrelated@example.test', 'subject': 'Other'})
+        self.contact.email = 'changed@example.test'
+        with self.assertRaises(ValidationError):
+            mail._prepare_outgoing_list()
+        self.cancel(h)
+        self.assertEqual(other.state, 'outgoing')
+        self.assertEqual(mail.state, 'cancel')
 
     def test_t302_t304_t321_states(self):
         h = self.transmittal()
