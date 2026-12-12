@@ -1,0 +1,390 @@
+<odoo>
+    <record id="matrix_list" model="ir.ui.view">
+        <field name="name">drawing.recipient.matrix.list</field>
+        <field name="model">gt.drawing.recipient.status</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-danger="(outdated_exposure and is_required_recipient) or delivery_followup_required"
+                  decoration-warning="pending_acknowledgement and not delivery_followup_required"
+                  decoration-success="current_revision_acknowledged and not pending_acknowledgement and not delivery_followup_required">
+                <header>
+                    <button name="action_prepare_redistribution" type="object" string="Prepare Redistribution" groups="gt_drawing_transmittal_register.group_document_controller"/>
+                    <button name="action_prepare_initial" type="object" string="Prepare Initial Distribution" groups="gt_drawing_transmittal_register.group_document_controller"/>
+                    <button name="action_refresh_status" type="object" string="Refresh Status" groups="gt_drawing_transmittal_register.group_document_controller"/>
+                </header>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="project_id"/>
+                <field name="drawing_id" string="Drawing Number"/>
+                <field name="drawing_title"/>
+                <field name="discipline_id" optional="show"/>
+                <field name="partner_id" string="Recipient"/>
+                <field name="current_revision_id" string="Published"/>
+                <field name="last_issued_revision_id" string="Last Issued"/>
+                <field name="latest_effective_issued_revision_id" string="Last Valid Issue"/>
+                <field name="latest_delivery_revision_id" string="Delivery Evidence"/>
+                <field name="latest_acknowledged_revision_id" string="Last Acknowledged"/>
+                <field name="distribution_status" widget="badge"/>
+                <field name="current_revision_delivery_status" string="Communication"/>
+                <field name="current_revision_acknowledged" string="Current Acknowledged"/>
+                <field name="pending_acknowledgement" string="Pending"/>
+                <field name="overdue_acknowledgement" string="Overdue"/>
+                <field name="days_overdue" optional="hide"/>
+                <field name="delivery_followup_required" string="Review Delivery"/>
+                <field name="responsible_user_id"/>
+                <field name="redistribution_required"/>
+                <field name="prepared_draft_id" optional="show"/>
+                <field name="last_issued_at" optional="show"/>
+                <field name="effective_from" optional="show"/>
+                <field name="exception_reason" optional="show"/>
+                <field name="is_required_recipient" optional="hide"/>
+                <field name="outdated_exposure" optional="hide"/>
+            </list>
+        </field>
+    </record>
+    <record id="matrix_form" model="ir.ui.view">
+        <field name="name">drawing.recipient.matrix.form</field>
+        <field name="model">gt.drawing.recipient.status</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <header>
+                    <button name="action_prepare_redistribution" type="object" string="Prepare Redistribution" groups="gt_drawing_transmittal_register.group_document_controller" invisible="not redistribution_required"/>
+                    <button name="action_refresh_status" type="object" string="Refresh Status" groups="gt_drawing_transmittal_register.group_document_controller"/>
+                </header>
+                <sheet>
+                    <div name="button_box" class="oe_button_box">
+                        <button class="oe_stat_button" icon="fa-file" type="object" name="action_open_drawing" string="Open Drawing"/>
+                        <button class="oe_stat_button" icon="fa-paper-plane" type="object" name="action_last_issue" string="Last Transmittal" invisible="not last_issued_assignment_id"/>
+                        <button class="oe_stat_button" icon="fa-envelope" type="object" name="action_delivery" string="Delivery Attempts"/>
+                        <button class="oe_stat_button" icon="fa-check" type="object" name="action_receipts" string="Review Acknowledgements"/>
+                        <button class="oe_stat_button" icon="fa-history" type="object" name="action_history" string="Redistribution History" groups="gt_drawing_transmittal_register.group_document_controller"/>
+                    </div>
+                    <h2><field name="distribution_status" widget="badge"/></h2>
+                    <field name="exception_reason"/>
+                    <group>
+                        <group string="Drawing and Recipient">
+                            <field name="company_id"/><field name="project_id"/><field name="drawing_id"/>
+                            <field name="drawing_title"/><field name="discipline_id"/><field name="partner_id"/>
+                        </group>
+                        <group string="Current Distribution">
+                            <field name="current_revision_id"/><field name="current_revision_sequence"/>
+                            <field name="distribution_id"/><field name="effective_from"/><field name="is_required_recipient"/>
+                            <field name="redistribution_required"/><field name="prepared_draft_id"/>
+                        </group>
+                        <group string="Formal Coverage">
+                            <field name="last_issued_assignment_id"/><field name="last_issued_revision_id"/><field name="last_issued_at"/>
+                            <field name="latest_effective_assignment_id"/><field name="latest_effective_issued_revision_id"/><field name="current_revision_issued"/>
+                        </group>
+                        <group string="Delivery Evidence">
+                            <field name="current_revision_delivery_status"/><field name="latest_delivery_revision_id"/>
+                            <field name="latest_delivery_event_id"/><field name="delivery_followup_required"/>
+                        </group>
+                        <group string="Acknowledgement">
+                            <field name="latest_acknowledged_revision_id"/><field name="latest_acknowledgement_id"/><field name="last_acknowledged_at"/>
+                            <field name="current_revision_acknowledged"/><field name="acknowledgement_required"/>
+                            <field name="acknowledgement_due_date"/><field name="pending_acknowledgement"/>
+                            <field name="overdue_acknowledgement"/><field name="days_overdue"/>
+                        </group>
+                        <group string="Exposure and Follow-up">
+                            <field name="historical_exposure"/><field name="outdated_exposure"/><field name="missing_distribution"/>
+                            <field name="responsible_user_id"/><field name="last_evaluated_at"/>
+                        </group>
+                    </group>
+                    <div role="status" class="alert alert-info">Issue and delivery records cannot establish which physical copies remain in use.</div>
+                    <field name="followup_ids" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="matrix_search" model="ir.ui.view">
+        <field name="name">drawing.recipient.matrix.search</field>
+        <field name="model">gt.drawing.recipient.status</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="project_id"/><field name="drawing_id"/><field name="partner_id"/>
+                <field name="discipline_id"/><field name="company_id"/><field name="distribution_status"/>
+                <filter name="outdated_copies" string="Outdated Copies" domain="[('outdated_exposure','=',True),('is_required_recipient','=',True)]"/>
+                <filter name="missing_distribution" string="Missing Distribution" domain="[('missing_distribution','=',True)]"/>
+                <filter name="redistribution_required" string="Redistribution Required" domain="[('redistribution_required','=',True)]"/>
+                <filter name="redistribution_prepared" string="Redistribution Prepared" domain="[('prepared_draft_id','!=',False)]" groups="gt_drawing_transmittal_register.group_document_controller"/>
+                <filter name="current_revision_issued" string="Current Revision Issued" domain="[('current_revision_issued','=',True)]"/>
+                <filter name="current_acknowledged" string="Current Acknowledged" domain="[('current_revision_acknowledged','=',True)]"/>
+                <filter name="delivery_failed" string="Delivery Failed" domain="[('current_revision_delivery_status','=','failed')]"/>
+                <filter name="email_not_sent" string="Email Not Sent" domain="[('current_revision_delivery_status','=','none')]"/>
+                <filter name="pending_acknowledgement" string="Pending Acknowledgement" domain="[('pending_acknowledgement','=',True)]"/>
+                <filter name="overdue_acknowledgement" string="Overdue Acknowledgement" domain="[('overdue_acknowledgement','=',True)]"/>
+                <filter name="acknowledgement_not_required" string="Acknowledgement Not Required" domain="[('current_revision_issued','=',True),('acknowledgement_required','=',False)]"/>
+                <filter name="historical_recipients" string="Historical Recipients" domain="[('distribution_status','=','historical')]"/>
+                <filter name="no_published_revision" string="No Published Revision" domain="[('distribution_status','=','unpublished')]"/>
+                <filter name="my_follow-ups" string="My Follow-ups" domain="[('followup_ids','any',[('state','=','open'),('responsible_user_id','=',uid)])]"/>
+                <filter name="unassigned_follow-ups" string="Unassigned Follow-ups" domain="[('followup_ids','any',[('state','=','open'),('responsible_user_id','=',False)])]"/>
+                <filter name="active_projects" string="Active Projects" domain="[('project_id.active','=',True)]"/>
+                <filter name="archived_projects" string="Archived Projects" domain="[('project_id.active','=',False)]"/>
+                <separator/>
+                <filter name="group_company_id" string="Company" context="{'group_by':'company_id'}"/>
+                <filter name="group_project_id" string="Project" context="{'group_by':'project_id'}"/>
+                <filter name="group_drawing_id" string="Drawing" context="{'group_by':'drawing_id'}"/>
+                <filter name="group_discipline_id" string="Discipline" context="{'group_by':'discipline_id'}"/>
+                <filter name="group_partner_id" string="Recipient" context="{'group_by':'partner_id'}"/>
+                <filter name="group_responsible_user_id" string="Responsible User" context="{'group_by':'responsible_user_id'}"/>
+                <filter name="group_distribution_status" string="Distribution Status" context="{'group_by':'distribution_status'}"/>
+                <filter name="group_current_revision_id" string="Current Revision" context="{'group_by':'current_revision_id'}"/>
+            </search>
+        </field>
+    </record>
+    <record id="redistribute_form" model="ir.ui.view">
+        <field name="name">drawing.redistribute.form</field>
+        <field name="model">gt.drawing.redistribute.wizard</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <group>
+                    <group><field name="company_id"/><field name="project_id"/><field name="subject"/><field name="remarks"/></group>
+                    <group><field name="issue_date"/><field name="issue_purpose"/><field name="acknowledgement_required"/>
+                        <field name="acknowledgement_due_date" required="acknowledgement_required"/></group>
+                </group>
+                <group col="8"><field name="drawing_count"/><field name="recipient_count"/><field name="assignment_count"/><field name="excluded_count"/></group>
+                <field name="line_ids">
+                    <list editable="bottom" create="0" delete="0" decoration-muted="not eligible">
+                        <field name="selected" readonly="not eligible"/><field name="drawing_id"/><field name="partner_id" string="Recipient"/>
+                        <field name="previous_revision_id"/><field name="target_revision_id"/><field name="exception_type" string="Proposed Action"/>
+                        <field name="eligible"/><field name="existing_draft_id"/><field name="exclusion_reason"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="action_create_redistribution" type="object" class="btn-primary" string="Create Reviewed Draft" invisible="not assignment_count" confirm="Prepare only the selected assignments? Formal issue requires separate review."/>
+                    <button string="Discard" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="followup_list" model="ir.ui.view">
+        <field name="name">drawing.followup.list</field>
+        <field name="model">gt.drawing.followup</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="project_id"/><field name="drawing_id"/><field name="revision_id"/><field name="partner_id"/><field name="followup_type"/><field name="responsible_user_id"/><field name="due_date"/><field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="followup_form" model="ir.ui.view">
+        <field name="name">drawing.followup.form</field>
+        <field name="model">gt.drawing.followup</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group><group><field name="project_id"/><field name="drawing_id"/><field name="revision_id"/><field name="partner_id"/><field name="followup_type"/><field name="responsible_user_id"/><field name="due_date"/><field name="state"/></group>
+                        <group><field name="company_id"/><field name="assignment_id"/><field name="recipient_status_id"/><field name="activity_id"/><field name="create_date"/><field name="resolved_at"/><field name="resolution_reason"/></group></group>
+                    
+                </sheet><chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="history_list" model="ir.ui.view">
+        <field name="name">drawing.redistribution.list</field>
+        <field name="model">gt.drawing.redistribution</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="name"/><field name="project_id"/><field name="prepared_by_id"/><field name="prepared_at"/><field name="generated_transmittal_id"/><field name="state"/>
+            </list>
+        </field>
+    </record>
+    <record id="history_form" model="ir.ui.view">
+        <field name="name">drawing.redistribution.form</field>
+        <field name="model">gt.drawing.redistribution</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group><group><field name="name"/><field name="project_id"/><field name="prepared_by_id"/><field name="prepared_at"/><field name="generated_transmittal_id"/><field name="state"/></group>
+                        <group><field name="reason"/><field name="company_id"/><field name="issued_at"/><field name="cancelled_at"/><field name="cancellation_reason"/></group></group>
+                    <field name="line_ids" readonly="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="target_list" model="ir.ui.view">
+        <field name="name">drawing.redistribution.line.list</field>
+        <field name="model">gt.drawing.redistribution.line</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0">
+                <field name="redistribution_id"/><field name="drawing_id"/><field name="recipient_name_snapshot"/><field name="previous_revision_code_snapshot"/><field name="target_revision_code_snapshot"/><field name="exception_type"/><field name="generated_assignment_id"/><field name="released_reason"/>
+            </list>
+        </field>
+    </record>
+    <record id="target_form" model="ir.ui.view">
+        <field name="name">drawing.redistribution.line.form</field>
+        <field name="model">gt.drawing.redistribution.line</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <group><group><field name="redistribution_id"/><field name="drawing_id"/><field name="recipient_name_snapshot"/><field name="previous_revision_code_snapshot"/><field name="target_revision_code_snapshot"/><field name="exception_type"/><field name="generated_assignment_id"/><field name="released_reason"/></group>
+                        <group><field name="company_id"/><field name="project_id"/><field name="partner_id"/><field name="previous_revision_id"/><field name="target_revision_id"/><field name="previous_assignment_id"/><field name="reserved"/></group></group>
+                    
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <menuitem id="menu_distribution_control" parent="menu_drawing_root" name="Distribution Control" sequence="45"/>
+    <record id="action_matrix" model="ir.actions.act_window">
+        <field name="name">Recipient Revision Matrix</field>
+        <field name="res_model">gt.drawing.recipient.status</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[]</field>
+    </record>
+    <menuitem id="menu_matrix" name="Recipient Revision Matrix" parent="menu_distribution_control" action="action_matrix" sequence="1"/>
+    <record id="action_outdated" model="ir.actions.act_window">
+        <field name="name">Outdated Copies</field>
+        <field name="res_model">gt.drawing.recipient.status</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_required_recipient','=',True),('outdated_exposure','=',True)]</field>
+    </record>
+    <menuitem id="menu_outdated" name="Outdated Copies" parent="menu_distribution_control" action="action_outdated" sequence="2"/>
+    <record id="action_missing" model="ir.actions.act_window">
+        <field name="name">Missing Distribution</field>
+        <field name="res_model">gt.drawing.recipient.status</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('missing_distribution','=',True)]</field>
+    </record>
+    <menuitem id="menu_missing" name="Missing Distribution" parent="menu_distribution_control" action="action_missing" sequence="3"/>
+    <record id="action_exceptions" model="ir.actions.act_window">
+        <field name="name">Delivery Exceptions</field>
+        <field name="res_model">gt.drawing.recipient.status</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('delivery_followup_required','=',True)]</field>
+    </record>
+    <menuitem id="menu_exceptions" name="Delivery Exceptions" parent="menu_distribution_control" action="action_exceptions" sequence="4"/>
+    <record id="action_pending_control" model="ir.actions.act_window">
+        <field name="name">Pending Acknowledgements</field>
+        <field name="res_model">gt.drawing.transmittal.assignment</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('transmittal_id.state','=','issued'),('transmittal_id.acknowledgement_required','=',True),('issued_at','!=',False),('acknowledgement_ids','=',False)]</field>
+    </record>
+    <menuitem id="menu_pending_control" name="Pending Acknowledgements" parent="menu_distribution_control" action="action_pending_control" sequence="5"/>
+    <record id="action_overdue_control" model="ir.actions.act_window">
+        <field name="name">Overdue Acknowledgements</field>
+        <field name="res_model">gt.drawing.followup</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('followup_type','=','overdue'),('state','=','open')]</field>
+    </record>
+    <menuitem id="menu_overdue_control" name="Overdue Acknowledgements" parent="menu_distribution_control" action="action_overdue_control" sequence="6"/>
+    <record id="action_followup" model="ir.actions.act_window">
+        <field name="name">Internal Follow-ups</field>
+        <field name="res_model">gt.drawing.followup</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[]</field>
+    </record>
+    <menuitem id="menu_followup" name="Internal Follow-ups" parent="menu_distribution_control" action="action_followup" sequence="7"/>
+    <record id="action_redistribution" model="ir.actions.act_window">
+        <field name="name">Redistribution History</field>
+        <field name="res_model">gt.drawing.redistribution</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[]</field>
+    </record>
+    <menuitem id="menu_redistribution" name="Redistribution History" parent="menu_distribution_control" action="action_redistribution" sequence="8" groups="gt_drawing_transmittal_register.group_document_controller"/>
+    <record id="distribution_drawing_links" model="ir.ui.view">
+        <field name="name">distribution.drawing.links</field>
+        <field name="model">gt.drawing.register</field>
+        <field name="inherit_id" ref="view_drawing_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside"><button name="action_prepare_redistribution" type="object" string="Prepare Redistribution" groups="gt_drawing_transmittal_register.group_document_controller"/></xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'outdated_count'}">
+                    <field name="outdated_count" widget="statinfo" string="Outdated Recipients"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'missing_count'}">
+                    <field name="missing_count" widget="statinfo" string="Missing Distribution"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'current_ack_count'}">
+                    <field name="current_ack_count" widget="statinfo" string="Current Acknowledgements"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'redistribution_count'}">
+                    <field name="redistribution_count" widget="statinfo" string="Redistribution Required"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_document_controller" context="{'drawing_metric':'history_count'}">
+                    <field name="history_count" widget="statinfo" string="Redistribution History"/>
+                </button>
+                
+            </xpath>
+        </field>
+    </record>
+    <record id="distribution_revision_links" model="ir.ui.view">
+        <field name="name">distribution.revision.links</field>
+        <field name="model">gt.drawing.revision</field>
+        <field name="inherit_id" ref="view_revision_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside"><button name="action_prepare_redistribution" type="object" string="Prepare Redistribution" groups="gt_drawing_transmittal_register.group_document_controller" invisible="state != 'published'"/></xpath>
+            <xpath expr="//sheet/*[1]" position="before"><div class="oe_button_box" name="button_box">
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'issued_recipient_count'}" invisible="state != 'published'">
+                    <field name="issued_recipient_count" widget="statinfo" string="Issued Recipients"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'pending_distribution_count'}" invisible="state != 'published'">
+                    <field name="pending_distribution_count" widget="statinfo" string="Pending Distribution"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'pending_receipt_count'}" invisible="state != 'published'">
+                    <field name="pending_receipt_count" widget="statinfo" string="Pending Acknowledgements"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_document_controller" context="{'drawing_metric':'history_count'}">
+                    <field name="history_count" widget="statinfo" string="Redistribution History"/>
+                </button>
+                
+            </div></xpath>
+        </field>
+    </record>
+    <record id="distribution_project_links" model="ir.ui.view">
+        <field name="name">distribution.project.links</field>
+        <field name="model">project.project</field>
+        <field name="inherit_id" ref="project.edit_project"/>
+        <field name="arch" type="xml">
+            
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'outdated_count'}">
+                    <field name="outdated_count" widget="statinfo" string="Outdated Copies"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'missing_count'}">
+                    <field name="missing_count" widget="statinfo" string="Missing Distribution"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'overdue_receipt_count'}">
+                    <field name="overdue_receipt_count" widget="statinfo" string="Overdue Acknowledgements"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'open_followup_count'}">
+                    <field name="open_followup_count" widget="statinfo" string="Active Follow-ups"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_document_controller" context="{'drawing_metric':'redistributed_count'}">
+                    <field name="redistributed_count" widget="statinfo" string="Redistributed Drawings"/>
+                </button>
+                <button name="action_prepare_redistribution" type="object" string="Prepare Redistribution" groups="gt_drawing_transmittal_register.group_document_controller"/>
+                <button name="action_reconcile_distribution" type="object" string="Refresh Distribution" groups="gt_drawing_transmittal_register.group_document_controller"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="distribution_issue_links" model="ir.ui.view">
+        <field name="name">distribution.issue.links</field>
+        <field name="model">gt.drawing.transmittal</field>
+        <field name="inherit_id" ref="communication_header"/>
+        <field name="arch" type="xml">
+            
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_document_controller" context="{'drawing_metric':'origin_count'}">
+                    <field name="origin_count" widget="statinfo" string="Redistribution Origin"/>
+                </button>
+                <button type="object" class="oe_stat_button" icon="fa-list" name="action_distribution_metric"
+                        groups="gt_drawing_transmittal_register.group_drawing_viewer" context="{'drawing_metric':'related_followup_count'}">
+                    <field name="related_followup_count" widget="statinfo" string="Related Follow-ups"/>
+                </button>
+                
+            </xpath>
+        </field>
+    </record>
+</odoo>

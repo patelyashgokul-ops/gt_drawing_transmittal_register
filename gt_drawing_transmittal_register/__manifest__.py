@@ -24,8 +24,10 @@
         'views/communication_views.xml',
         'views/portal_templates.xml',
         'data/distribution_cron.xml',
+        'views/distribution_control.xml',
     ],
     'application': True,
     'installable': True,
 }
+
 
