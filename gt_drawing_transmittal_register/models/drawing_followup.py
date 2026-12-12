@@ -1,5 +1,6 @@
 from collections import defaultdict
 import logging
+from psycopg2.extensions import TransactionRollbackError
 
 from markupsafe import Markup
 from odoo import api, fields, models
@@ -29,7 +30,7 @@ class DrawingFollowup(models.Model):
     assignment_id = fields.Many2one(ASSIGN, ondelete='restrict', index=True)
     transmittal_id = fields.Many2one(related='assignment_id.transmittal_id', store=True, index=True)
     followup_type = fields.Selection(TYPES, required=True)
-    responsible_user_id = fields.Many2one('res.users', index=True)
+    responsible_user_id = fields.Many2one('res.users', string='Follow-up Owner', index=True)
     due_date = fields.Date(required=True)
     state = fields.Selection([('open', 'Open'), ('resolved', 'Resolved')], default='open', index=True)
     activity_id = fields.Many2one('mail.activity', ondelete='set null')
@@ -125,12 +126,17 @@ class Reconciliation(models.Model):
         try:
             with self.env.cr.savepoint():
                 self._refresh(drawings)
+        except TransactionRollbackError:
+            # A repeatable-read snapshot cannot be repaired with a savepoint.
+            raise
         except Exception:
             # Retry by drawing so one invalid configuration cannot starve the rest.
             for drawing in drawings:
                 try:
                     with self.env.cr.savepoint():
                         self._refresh(drawing)
+                except TransactionRollbackError:
+                    raise
                 except Exception:
                     failed.append(drawing.id)
                     _logger.exception('Drawing reconciliation failed for drawing %s', drawing.id)

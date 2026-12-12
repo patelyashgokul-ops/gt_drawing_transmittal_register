@@ -16,9 +16,10 @@ class ProjectProject(models.Model):
         self.check_access('read')
         if flush_company:
             self.flush_recordset(['company_id'])
-        self.env.cr.execute('SELECT id FROM project_project WHERE id IN %s ORDER BY id FOR UPDATE', [tuple(self.ids)])
-        # Version the shared owner so stale REPEATABLE READ transactions retry.
-        self.env.cr.execute('UPDATE project_project SET id = id WHERE id IN %s', [tuple(self.ids)])
+        # Serialize owner changes while allowing foreign-key checks from
+        # publication and reminders already holding a drawing lock.
+        self.env.cr.execute('SELECT id FROM project_project WHERE id IN %s ORDER BY id FOR NO KEY UPDATE', [tuple(self.ids)])
+        self.env.cr.execute('UPDATE project_project SET write_date = write_date WHERE id IN %s', [tuple(self.ids)])
         if flush_company:
             self.invalidate_recordset(['company_id'])
 

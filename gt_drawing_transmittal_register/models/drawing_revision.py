@@ -233,6 +233,7 @@ class DrawingRevision(models.Model):
         # A savepoint makes the entire publication atomic even if a caller catches errors.
         with self.env.cr.savepoint():
             drawing = self.drawing_id
+            drawing.project_id._lock_drawing_ownership()
             drawing._lock()
             self.invalidate_recordset()
             self.project_id._check_drawing_access()

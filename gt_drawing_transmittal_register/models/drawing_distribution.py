@@ -175,6 +175,10 @@ class DrawingDistribution(models.Model):
         self.check_access('write')
         if {'project_id', 'company_id', 'partner_id'} & vals.keys():
             raise AccessError('Distribution ownership and contact are permanent; archive and create another configuration.')
+        self.project_id._lock_drawing_ownership()
+        # Match issue and preparation ordering before locking distribution rows.
+        self.env['gt.drawing.register'].sudo().with_context(active_test=False).search([
+            ('project_id', 'in', self.project_id.ids)])._lock()
         self._lock_scope([vals])
         lock_records(self)
         result = super().write(vals)
@@ -185,6 +189,7 @@ class DrawingDistribution(models.Model):
     def unlink(self):
         require_controller(self.env)
         self.check_access('unlink')
+        self.project_id._lock_drawing_ownership()
         lock_records(self)
         return super().unlink()
 

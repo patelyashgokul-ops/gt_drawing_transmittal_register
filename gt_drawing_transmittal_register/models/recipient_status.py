@@ -1,6 +1,5 @@
 """Derived distribution position. All writes are internal and scoped by drawing."""
 from collections import defaultdict
-import logging
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
@@ -18,7 +17,6 @@ HISTORY = 'gt.drawing.redistribution'
 DETAIL = HISTORY + '.line'
 WIZ = 'gt.drawing.redistribute.wizard'
 BATCH = 40
-_logger = logging.getLogger(__name__)
 
 POSITIONS = [
     ('unpublished', 'No Published Revision'), ('historical', 'Historical Recipient Exposure'),
@@ -116,14 +114,14 @@ class RecipientStatus(models.Model):
     current_revision_id = fields.Many2one(REVISION, index=True)
     current_revision_sequence = fields.Integer(related='current_revision_id.revision_sequence')
     last_issued_assignment_id = fields.Many2one(ASSIGN)
-    last_issued_revision_id = fields.Many2one(related='last_issued_assignment_id.revision_id')
+    last_issued_revision_id = fields.Many2one(related='last_issued_assignment_id.revision_id', string='Last Issued')
     last_issued_at = fields.Datetime(related='last_issued_assignment_id.issued_at')
     latest_effective_assignment_id = fields.Many2one(ASSIGN)
-    latest_effective_issued_revision_id = fields.Many2one(related='latest_effective_assignment_id.revision_id')
+    latest_effective_issued_revision_id = fields.Many2one(related='latest_effective_assignment_id.revision_id', string='Last Valid Issue')
     latest_delivery_event_id = fields.Many2one(EVENT)
     latest_delivery_revision_id = fields.Many2one(REVISION)
     latest_acknowledgement_id = fields.Many2one(ACK)
-    latest_acknowledged_revision_id = fields.Many2one(related='latest_acknowledgement_id.revision_id')
+    latest_acknowledged_revision_id = fields.Many2one(related='latest_acknowledgement_id.revision_id', string='Last Acknowledged')
     last_acknowledged_at = fields.Datetime(related='latest_acknowledgement_id.recorded_at')
     current_revision_issued = fields.Boolean()
     current_revision_delivery_status = fields.Selection(COMMUNICATION)
