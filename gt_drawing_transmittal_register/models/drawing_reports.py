@@ -1,9 +1,8 @@
 """Build printable tables from authorized records, never from report request data."""
-from collections import Counter, defaultdict
+from collections import Counter
 
 from odoo import api, fields, models
 from odoo.exceptions import AccessError, ValidationError
-from odoo.fields import Domain
 
 from .communication import ASSIGN, CONTROLLER, HEADER, PREFIX, RECIPIENT, today
 from .drawing_dashboard import VIEWER, age, percent, projects_for
@@ -47,6 +46,8 @@ def one(env, model, ids):
     row.check_access('read')
     if not row.exists() or row.company_id not in env.companies:
         raise AccessError('Select an authorized company.')
+    if model == WIZARD and row.create_uid != env.user:
+        raise AccessError('Open your own report selection.')
     if model != WIZARD:
         row.project_id._check_drawing_access()
     return row
@@ -323,3 +324,4 @@ class ReportWizard(models.TransientModel):
         return [('Original targets', ['Reference', 'Project', 'Prepared by', 'Prepared', 'Recipient', 'Drawing',
                  'Previous', 'Target', 'Reason', 'Issue', 'State', 'Issued', 'Cancellation / release', 'Email', 'Receipt'], rows)], (
             f'{len(items.redistribution_id)} preparations • {len(items)} targets')
+

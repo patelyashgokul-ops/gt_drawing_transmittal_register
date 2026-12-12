@@ -1,0 +1,117 @@
+<templates xml:space="preserve">
+    <t t-name="gt_drawing.Center">
+        <main class="gt-center h-100 overflow-auto">
+            <t t-set="d" t-value="this.data()"/>
+            <t t-set="f" t-value="this.filters()"/>
+            <header>
+                <div class="d-flex flex-wrap gap-2 justify-content-between">
+                    <h1>Drawing Control Center</h1>
+                    <div>
+                        <button class="btn btn-light me-2" t-on-click="this.clear">Clear Filters</button>
+                        <button class="btn btn-light" t-on-click="this.refresh" t-att-disabled="this.busy()">Refresh</button>
+                    </div>
+                </div>
+                <p>Monitor drawing revisions, recipient distribution, acknowledgements and redistribution exceptions.</p>
+                <small t-if="d">Last refresh <t t-out="d.refreshed"/> UTC · Oldest matrix evaluation <t t-out="d.oldest"/> UTC</small>
+            </header>
+            <section class="gt-grid" t-if="d">
+                <label t-foreach="Object.keys(this.fields)" t-as="k" t-key="k">
+                    <t t-out="this.fields[k]"/>
+                    <select class="form-select" t-on-change="ev => this.change(k, ev.target.value)">
+                        <option value="" t-att-selected="!f[k]">All authorized</option>
+                        <option t-foreach="d.options[k]" t-as="opt" t-key="opt[0]" t-att-value="opt[0]" t-att-selected="f[k] === opt[0]" t-out="opt[1]"/>
+                    </select>
+                </label>
+                <label>Activity only (UTC)
+                    <select class="form-select" t-on-change="ev => this.change('period', ev.target.value)">
+                        <option value="" t-att-selected="!f.period">All time</option>
+                        <option value="month">This month</option><option value="last">Last month</option>
+                        <option value="quarter">This quarter</option><option value="year">This year</option>
+                        <option value="custom">Custom date range</option>
+                    </select>
+                </label>
+                <t t-if="f.period === 'custom'">
+                    <label>From<input type="date" class="form-control" t-on-change="ev => this.change('start', ev.target.value)"/></label>
+                    <label>Through<input type="date" class="form-control" t-on-change="ev => this.change('end', ev.target.value)"/></label>
+                </t>
+            </section>
+            <p role="status" t-if="this.busy()">Loading drawing controls…</p>
+            <p role="alert" class="alert alert-warning" t-elif="this.error()" t-out="this.error()"/>
+            <t t-elif="d">
+                <t t-set="c" t-value="d.counts"/>
+                <nav class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-primary" t-if="d.controller" t-on-click="() => this.create('register')">Register Drawing</button>
+                    <button class="btn btn-secondary" t-if="d.controller" t-on-click="() => this.create('transmittal')">Create Transmittal</button>
+                    <button class="btn btn-secondary" t-on-click="() => this.open('outdated')">Review Outdated Copies</button>
+                    <button class="btn btn-secondary" t-if="d.controller" t-on-click="() => this.open('gaps')">Prepare Redistribution</button>
+                </nav>
+                <p class="alert alert-info mt-3" t-if="!c.registered and !c.archived">No drawings match this scope. Try clearing filters.</p>
+                <h2>Current operations</h2>
+                <p>Positions pair one drawing with one recipient. Formal issue does not establish receipt or physical use.</p>
+                <div class="gt-grid">
+                    <t t-foreach="Object.keys(this.labels)" t-as="k" t-key="k">
+                        <button t-if="k in c" class="gt-tile" t-att-title="this.help[k] || this.labels[k]" t-on-click="() => this.open(k)">
+                            <span t-out="this.labels[k]"/><strong t-out="c[k]"/>
+                        </button>
+                    </t>
+                </div>
+                <div class="gt-panels">
+                    <section t-foreach="['positions','required']" t-as="unit" t-key="unit">
+                        <t t-set="labels" t-value="unit === 'positions' ? this.segments : this.receipts"/>
+                        <h2 t-if="unit === 'positions'">Formal coverage · <t t-out="d.coverage"/></h2>
+                        <h2 t-else="">Receipt completion · <t t-out="d.completion"/></h2>
+                        <p t-if="!c[unit]">No applicable records</p>
+                        <button t-else="" t-foreach="Object.keys(labels)" t-as="k" t-key="k" class="gt-line" t-on-click="() => this.open(k)">
+                            <span t-out="labels[k]"/>
+                            <b><t t-out="c[k]"/> · <t t-out="(100*c[k]/c[unit]).toFixed(1)"/>%</b>
+                            <meter min="0" t-att-max="c[unit]" t-att-value="c[k]" t-att-aria-label="labels[k]"/>
+                        </button>
+                    </section>
+                    <section>
+                        <h2>Priority Action Center</h2>
+                        <t t-foreach="Object.keys(this.help)" t-as="k" t-key="k">
+                            <button t-if="k in c" class="gt-line" t-on-click="() => this.open(k)">
+                                <strong t-out="this.labels[k] || 'Stale redistribution drafts'"/><b t-out="c[k]"/>
+                                <small t-out="this.help[k]"/>
+                            </button>
+                        </t>
+                    </section>
+                </div>
+                <section t-foreach="['projects','disciplines','months']" t-as="group" t-key="group">
+                    <t t-set="project" t-value="group === 'projects'"/>
+                    <t t-set="trend" t-value="group === 'months'"/>
+                    <h2 t-out="project ? 'Project exceptions' : trend ? 'Historical activity · UTC' : 'Disciplines'"/>
+                    <p t-if="trend">Includes previously issued cancellations. Redistribution issues are a subset of all issues.</p>
+                    <button class="btn btn-secondary" t-if="project" t-on-click="() => this.open('gaps')">View all gaps</button>
+                    <p t-if="!d[group].length">No matching records</p>
+                    <div t-else="" class="table-responsive">
+                        <table class="table">
+                            <thead><tr>
+                                <th t-out="project ? 'Project' : trend ? 'Month' : 'Discipline'"/>
+                                <t t-if="project"><th>Outdated</th><th>Missing</th><th>Other gaps</th></t>
+                                <t t-elif="trend"><th>Published</th><th>Issues</th><th>Receipts</th><th t-if="d.controller">Redistributed</th></t>
+                                <t t-else=""><th>Active</th><th>Published</th><th>Required</th><th>Covered</th><th>Gaps</th></t>
+                            </tr></thead>
+                            <tbody><tr t-foreach="this.expanded() ? d[group] : d[group].slice(0, 10)" t-as="row" t-key="row_index">
+                                <th t-out="row[0]"/>
+                                <td t-foreach="trend ? ['published','issued','receipts','redistributed'].slice(0,d.controller ? 4 : 3).map(x => row[1][x]) : row[1]" t-as="key" t-key="key_index">
+                                    <button t-if="key" class="btn btn-link" t-on-click="() => this.open(key)" t-out="c[key]"/>
+                                    <span t-else="">0</span>
+                                    <meter t-if="project" min="0" t-att-max="c.gaps" t-att-value="c[key]"/>
+                                </td>
+                            </tr></tbody>
+                        </table>
+                    </div>
+                    <button t-if="d[group].length > 10 and !this.expanded()" class="btn btn-link" t-on-click="() => this.expanded.set(true)">Show all categories</button>
+                </section>
+                <section><h2>Recent activity · UTC</h2>
+                    <p t-if="!d.recent.length">No activity in this period</p>
+                    <button class="gt-line" t-foreach="d.recent" t-as="e" t-key="e.key" t-on-click="() => this.open(e.key)">
+                        <strong t-out="e.label"/><span t-out="e.time"/>
+                        <small><t t-out="e.project"/> · <t t-out="e.ref"/> · <t t-out="e.actor"/></small>
+                    </button>
+                </section>
+            </t>
+        </main>
+    </t>
+</templates>

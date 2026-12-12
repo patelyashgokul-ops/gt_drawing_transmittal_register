@@ -167,7 +167,20 @@ class TestTransmittalWorkload(TransmittalCase):
             ('state', '=', 'open'), ('activity_id', '!=', False)]), 390)
         action = measure('preview_100', lambda: drawings[41:51].action_prepare_redistribution(), 900)
         self.assertEqual(self.model_as(WIZ).browse(action['res_id']).assignment_count, 100)
+        # P5. Same fixture and rule-aware user, with a cold initial request.
+        center = self.model_as('gt.drawing.dashboard')
+        self.env.invalidate_all()
+        overview = measure('dashboard_initial', lambda: center.dashboard({}), 1200)
+        self.assertGreaterEqual(overview['counts']['positions'], 10000)
+        selected = measure('dashboard_project', lambda: center.dashboard({'project': projects[0].id}), 250)
+        self.assertEqual(selected['counts']['positions'], 200)
+        wizard = self.model_as('gt.drawing.report.wizard').create(dict(company_id=self.a.id,
+            project_ids=[Command.set(projects[0].ids)], report_type='matrix'))
+        result = measure('matrix_report_200', wizard._document, 250)
+        self.assertIn('200 positions', result['summary'])
+
         report['result'] = 'PASS'
-        (Path(__file__).resolve().parents[1] / '.test/p4_workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+        (Path(__file__).resolve().parents[1] / '.test/p5_workload.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+
 
 

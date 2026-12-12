@@ -164,4 +164,6 @@ class TestControlCenter(MatrixCase):
         for key in TITLES:
             report = self.model_as(WIZARD).create(dict(report_type=key, company_id=self.a.id,
                                                        drawing_ids=[(6, 0, drawing.ids)]))
-            self.assertIn('STR-001', self.render('schedule', report) if key != 'gaps' else self.render('formal', new))
+            html = self.render('schedule', report)
+            self.assertIn('0 positions' if key == 'gaps' else 'STR-001', html)
+

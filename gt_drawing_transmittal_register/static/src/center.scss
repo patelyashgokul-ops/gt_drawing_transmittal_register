@@ -1,0 +1,49 @@
+.gt-center {
+    padding: clamp(12px, 2vw, 32px);
+    background: #f4f7fb;
+    color: #14243a;
+    overflow-wrap: anywhere;
+
+    header, section, .gt-tile {
+        padding: 18px;
+        border-radius: 14px;
+        background: white;
+        box-shadow: 0 3px 14px rgba(20, 36, 58, .06);
+        margin-bottom: 16px;
+        min-width: 0;
+    }
+    header { background: #14243a; color: white; border-left: 6px solid #0d9488; }
+    h1, h2 { color: inherit; font-weight: 650; }
+    h2 { font-size: 19px; margin: 18px 0 12px; }
+    section h2 { margin-top: 0; }
+    .gt-grid, .gt-panels {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+        gap: 12px;
+    }
+    .gt-panels {
+        margin-top: 16px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 350px), 1fr));
+    }
+    .gt-tile, .gt-line {
+        text-align: left;
+        border: 1px solid #dbe4ef;
+        color: inherit;
+        margin: 0;
+        &:hover { background: #eef9f8; border-color: #0d9488; }
+    }
+    .gt-tile strong { display: block; font-size: 26px; color: #086c64; }
+    .gt-line {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 10px;
+        width: 100%;
+        padding: 10px;
+        background: transparent;
+        border-width: 0 0 1px;
+        meter, small { grid-column: 1 / -1; width: 100%; }
+    }
+    :focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+    table { min-width: 560px; }
+    td meter { max-width: 80px; vertical-align: middle; }
+}

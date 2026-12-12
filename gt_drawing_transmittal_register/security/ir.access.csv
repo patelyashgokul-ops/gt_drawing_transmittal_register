@@ -60,3 +60,4 @@ preview_scope,Preview scope,gt.drawing.redistribute.wizard.line,,crud,"[('wizard
 
 drawing_report,Print drawing schedules,gt.drawing.report.wizard,group_drawing_viewer,crud,
 drawing_report_company,Report company,gt.drawing.report.wizard,,crud,"[('company_id','in',company_ids)]"
+drawing_report_owner,Private selection,gt.drawing.report.wizard,,crud,"[('create_uid','=',user.id)]"
