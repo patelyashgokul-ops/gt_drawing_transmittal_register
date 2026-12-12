@@ -44,7 +44,7 @@
                     <t t-set="line" t-value="a.transmittal_line_id"/>
                     <div class="card-body">
                         <h5><span t-out="a.drawing_number"/> • <span t-out="line.drawing_title_snapshot"/> • Revision <span t-out="a.revision_code"/></h5>
-                        <p><span t-field="line.revision_date"/> • <span t-out="line.file_name_snapshot"/> (<span t-out="line.file_size_snapshot"/> bytes)</p>
+                        <p><span t-field="line.revision_date_snapshot"/> • <span t-out="line.file_name_snapshot"/> (<span t-out="line.file_size_snapshot"/> bytes)</p>
                         <div t-if="a.historical_revision" class="alert alert-warning">This drawing revision has been superseded. Acknowledgement does not authorize its continued use.</div>
                         <p t-else="">Current revision
                             <a t-if="h.state == 'issued'" class="btn btn-outline-primary btn-sm ms-2"

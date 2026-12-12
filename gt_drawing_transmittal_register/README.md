@@ -1,4 +1,4 @@
-# Drawing Transmittal Register — Phase 2
+# Drawing Transmittal Register — Phase 3
 
 Odoo 20 Community drawing register, controlled revision lifecycle, distribution register and formal transmittals. Published by Golok Technology, OPL-1; USD 119. Support: patelyash.gokul@gmail.com.
 
@@ -30,4 +30,22 @@ An assignment represents one exact individual, drawing and revision under one fo
 
 Managers cancel through a reason-required wizard. Cancellation preserves all issue evidence and does not recall received copies. **Duplicate as Draft** recalculates current revisions and the original audience's current eligibility, reports exclusions in the new draft's audit note and requires review. Standard copy is rejected. Viewer and Project Manager roles read authorized issued history (including subsequently cancelled issues); Controller prepares and issues; Manager additionally cancels. All remain subject to native project and explicit drawing authorization and company isolation.
 
-Phase 2 does not send email, create portal accounts, confirm delivery or process acknowledgements. Portal routes, public links, acknowledgement evidence/reminders, redistribution, reports, dashboards and release packaging remain for later phases. Verification evidence and the acceptance traceability table are in `.test/PHASE_2_REPORT.md`.
+## Dispatch
+
+Configure the standard Odoo outgoing server, a sender email on the company or sender, and the correct HTTPS base URL. Administrators can edit **Drawing Transmittal • Individual Issue** in Email Templates. Keep the template scoped to the individual recipient. The action renders only its subject and body. Odoo queues one private message per selected recipient with an authenticated link. No drawing files, CC, reports or other template recipients are included. Mark external remarks suitable for every issued recipient. Keep confidential details in Internal Notes.
+
+Check the issued address against the current contact and verify portal readiness. The contact needs an active portal account with access to the issuing company. No account is created by this module. A different distribution override also blocks dispatch if it differs from the current contact. Issue a new transmittal to change a historical address or distribute a newer revision. **Send Transmittal** skips contacts with earlier attempts. If any eligible selection fails validation, no mail is queued for that selection. Use **Send to Selected Recipients** for a subset.
+
+**Sent** records acceptance by the outgoing server. It proves neither delivery nor reading. **Retry Failed Delivery** creates a new attempt for a definite failure. Use **Review Uncertain Email** after checking transport logs for missing mail or ambiguous errors. Record the review reference before retrying. A timeout, network failure or rollback after external acceptance can produce duplicates. Exactly-once delivery and recall are unavailable. The module does not infer bounces or delivery confirmations from SMTP acceptance. Record external confirmation only with actual evidence. Delivery history retains the queue and terminal timestamps for each attempt.
+
+Controllers may use **Record Manual Delivery** for exact assignments with a date and reference or file. These are staff records. Managers can use **Record Manual Acknowledgement** with a PDF, PNG or JPEG receipt up to 25 MiB. The original bytes and SHA-256 are retained with the claimed date, actual recording time and recorder. Manual records do not attribute a portal login to a recipient. Evidence cannot be edited, deleted or replaced.
+
+## Recipient portal
+
+Sign in to **My Drawing Transmittals** at `/my/drawing-transmittals`. Only the exact issued contact can see their own assignments. Archiving a distribution does not revoke historical access. Deactivate the portal user to remove access. Only current issued revisions can be downloaded. The audit records an authorized request, coalesced per user and assignment for one hour. It cannot establish whether the file was fully received, opened or reviewed.
+
+Check one or more exact revisions and confirm receipt. **Acknowledgement confirms receipt only.** It gives no engineering approval, design approval, construction authorization, contractual acceptance or cost approval. It is not a qualified electronic signature. Previously issued revisions may still be acknowledged after supersession, without authorizing continued use or acknowledging a replacement. Cancellation preserves history, closes obligations and cancels still-queued module mail where possible. Transmissions already underway and distributed copies cannot be recalled.
+
+Progress counts each required assignment once. Overdue begins the day after the due date using the issuing company's contact time zone (UTC fallback). The date of receipt determines lateness. The server records manual entry time separately. Overdue and completion are independent. Pending project counts exclude cancelled and draft issues.
+
+Backend checks use ORM views and permissions. Portal checks use real localhost HTTP requests through HttpCase. No browser rendering is asserted. Use only disposable `gt_dtr_p1_*` databases for committed race tests. Earlier evidence remains in `.test/PHASE_2_REPORT.md`. Automated reminders, redistribution, dashboards, PDF reports and release packaging remain outside this phase.
